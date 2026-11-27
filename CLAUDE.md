@@ -12,6 +12,7 @@
 - La **boutique** est faite de boîtes frappées par en dessous (`UpgradeBox`). Les upgrades sont des ScriptableObjects (`UpgradeDefinition`) : effet + coût `round(base × growth^niveau)`.
 - **Capacités** : saut variable et accroche au mur dès le départ. Wall jump et dash horizontal (1 par saut, rechargé au sol ou au mur) se débloquent.
 - Le premier niveau doit rester **faisable avec le saut seul**. Les capacités ouvrent des raccourcis (shaft du wall jump, fosse du dash).
+- Durées visées pour le premier niveau : **~30 s en moyenne** au saut seul (~14 s pour un tour parfait) et **~3 s avec le wall jump** (le shaft juste après le départ remonte directement à côté de l'arrivée). Le plan détaillé est en commentaire en tête de `LevelBuilder`.
 
 ## Code (`Assets/_Project/Scripts`)
 - `Runtime/` → assembly `Game.Runtime`

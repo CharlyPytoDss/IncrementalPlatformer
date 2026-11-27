@@ -20,12 +20,13 @@ namespace Game.Editor
     /// <summary>
     /// Construit la scène Main : greybox de la boucle, boutique, joueur, systèmes, caméra, HUD.
     ///
-    /// Plan du niveau (unités Unity, Y = hauteur des pieds) :
-    ///   - Bas (y=0) : départ x=3 → piques → marche → shaft wall-jump (x 22-26) → fosse de piques (dash) → tour x 50-62
-    ///   - Tour : plateformes alternées droite/gauche, +2 par étage, jusqu'au niveau haut (y=10)
-    ///   - Haut (y=10) : retour vers la gauche avec trous et piques, puis chute dans le puits x -3..1 = ARRIVÉE
+    /// Plan du niveau (unités Unity, Y = hauteur des pieds), boucle compacte :
+    ///   - Bas (y=0) : départ x=3 → shaft wall-jump (x 5-8) → piques → fosse de piques (dash) → tour x 26-34
+    ///   - Tour : plateformes alternées gauche/droite, +2 par étage, jusqu'au niveau haut (y=8)
+    ///   - Haut (y=8) : retour vers la gauche avec trous et piques, puis chute dans le puits x -3..1 = ARRIVÉE
     ///   - Boutique : x -18..-3 sous un plafond bas (on ne peut pas monter sur les boîtes).
-    /// Faisable avec le saut seul. Raccourcis : wall jump dans le shaft, dash au-dessus de la fosse.
+    /// Cibles : ~14 s pour un tour parfait au saut seul (~30 s en moyenne), ~3 s avec le wall jump
+    /// (le shaft juste après le départ remonte directement au niveau haut, à côté de l'arrivée).
     /// </summary>
     public static class LevelBuilder
     {
@@ -93,60 +94,56 @@ namespace Game.Editor
             var markers = Group("Gates & Checkpoints", world);
 
             // Sol, murs extérieurs
-            Block("Ground", solid, -18, 62, -1, 0, _ground);
-            Block("Wall_Left", solid, -19, -18, -1, 16, _wall);
-            Block("Wall_Right", solid, 62, 63, -1, 16, _wall);
+            Block("Ground", solid, -18, 34, -1, 0, _ground);
+            Block("Wall_Left", solid, -19, -18, -1, 14, _wall);
+            Block("Wall_Right", solid, 34, 35, -1, 14, _wall);
 
             // Boutique : plafond bas (empêche de monter sur les boîtes) qui sert aussi de toit au niveau haut
-            Block("Shop_Ceiling", solid, -18, -3, 5.5f, 10, _wall);
+            Block("Shop_Ceiling", solid, -18, -3, 5.5f, 8, _wall);
+
+            // --- Shaft du wall jump, juste après le départ (raccourci ~3 s) ---------------
+            // Murs suspendus sous les bords du trou x 5..8 du niveau haut. Bas des murs à 3.4 :
+            // on passe dessous en marchant, et un saut depuis le sol suffit pour s'y accrocher.
+            Block("Shaft_Wall_L", solid, 4.5f, 5, 3.4f, 7.5f, _wall);
+            Block("Shaft_Wall_R", solid, 8, 8.5f, 3.4f, 7.5f, _wall);
 
             // --- Parcours bas -------------------------------------------------------------
-            Spikes("Spikes_A", hazards, 8.5f, 10.5f, 0f);
-            Block("Step_Low", solid, 14, 16, 0, 1.2f, _platform);
-
-            // Shaft du wall jump (raccourci) : murs suspendus sous les bords du trou du niveau haut
-            Block("Shaft_Step", solid, 23, 25, 1.0f, 1.5f, _platform);
-            Block("Shaft_Wall_L", solid, 21.5f, 22, 4.6f, 9.5f, _wall);
-            Block("Shaft_Wall_R", solid, 26, 26.5f, 4.6f, 9.5f, _wall);
+            Spikes("Spikes_A", hazards, 11f, 12.5f, 0f);
 
             // Fosse de piques : petites plateformes (sans dash) ou d'une traite (avec dash)
-            Spikes("Spikes_Pit", hazards, 28f, 35.5f, 0f);
-            Block("Pit_Platform_1", solid, 29.6f, 30.8f, 1.0f, 1.4f, _platform);
-            Block("Pit_Platform_2", solid, 32.6f, 33.8f, 1.0f, 1.4f, _platform);
-
-            Spikes("Spikes_B", hazards, 42f, 43.5f, 0f);
+            Spikes("Spikes_Pit", hazards, 14.5f, 22f, 0f);
+            Block("Pit_Platform_1", solid, 16.1f, 17.3f, 1.0f, 1.4f, _platform);
+            Block("Pit_Platform_2", solid, 19.1f, 20.3f, 1.0f, 1.4f, _platform);
 
             // --- Tour (montée vers le niveau haut) ---------------------------------------
-            Block("Tower_R1", solid, 58, 62, 1.6f, 2.0f, _platform);
-            Block("Tower_L1", solid, 50, 54, 3.6f, 4.0f, _platform);
-            Block("Tower_R2", solid, 58, 62, 5.6f, 6.0f, _platform);
-            Block("Tower_L2", solid, 50, 54, 7.6f, 8.0f, _platform);
+            Block("Tower_R1", solid, 30, 34, 1.6f, 2.0f, _platform);
+            Block("Tower_L1", solid, 26, 29.5f, 3.6f, 4.0f, _platform);
+            Block("Tower_R2", solid, 30, 34, 5.6f, 6.0f, _platform);
 
-            // --- Niveau haut (y = 10), parcouru vers la gauche ---------------------------
-            Block("Upper_4", solid, 36, 50, 9.5f, 10, _ground);
-            Spikes("Spikes_Upper_1", hazards, 40f, 41f, 10f);
-            Block("Upper_3", solid, 26, 32, 9.5f, 10, _ground);
-            Block("Upper_2", solid, 12, 22, 9.5f, 10, _ground);
-            Spikes("Spikes_Upper_2", hazards, 17f, 18f, 10f);
-            Block("Upper_1", solid, 1, 8, 9.5f, 10, _ground);
-            // Trou x -3..1 : on retombe dans la zone de départ → ARRIVÉE
+            // --- Niveau haut (y = 8), parcouru vers la gauche ----------------------------
+            Block("Upper_3", solid, 20, 26, 7.5f, 8, _ground);
+            Block("Upper_2", solid, 8, 17, 7.5f, 8, _ground);
+            Spikes("Spikes_Upper", hazards, 11f, 12f, 8f);
+            Block("Upper_1", solid, 1, 5, 7.5f, 8, _ground);
+            // Trous : x 17..20 (au-dessus de la fosse), x 5..8 (shaft), x -3..1 (puits → ARRIVÉE)
 
             // --- Départ / arrivée / checkpoints -----------------------------------------
-            Gate("Gate_Start", markers, LapGateType.Start, new Vector3(3f, 3f, 0f), new Vector3(0.3f, 6f, Depth), _gateStart);
-            Gate("Gate_Finish", markers, LapGateType.Finish, new Vector3(-1f, 8f, 0f), new Vector3(4f, 1.5f, Depth), _gateFinish);
+            Gate("Gate_Start", markers, LapGateType.Start, new Vector3(3f, 2.75f, 0f), new Vector3(0.3f, 5.5f, Depth), _gateStart);
+            // Hors d'atteinte depuis le sol (saut max : tête à 4.4) : on ne la traverse qu'en tombant du niveau haut.
+            Gate("Gate_Finish", markers, LapGateType.Finish, new Vector3(-1f, 6.6f, 0f), new Vector3(4f, 1.4f, Depth), _gateFinish);
 
-            CheckpointAt("Checkpoint_1", markers, new Vector3(19f, 0f, 0f));
-            CheckpointAt("Checkpoint_2", markers, new Vector3(39f, 0f, 0f));
-            CheckpointAt("Checkpoint_3", markers, new Vector3(46f, 10f, 0f));
-            CheckpointAt("Checkpoint_4", markers, new Vector3(20f, 10f, 0f));
+            CheckpointAt("Checkpoint_1", markers, new Vector3(13.5f, 0f, 0f));
+            CheckpointAt("Checkpoint_2", markers, new Vector3(23.5f, 0f, 0f));
+            CheckpointAt("Checkpoint_3", markers, new Vector3(24f, 8f, 0f));
+            CheckpointAt("Checkpoint_4", markers, new Vector3(15.5f, 8f, 0f));
 
             // --- Textes d'aide ------------------------------------------------------------
             var labels = Group("Labels", world);
-            Label3D("Label_Shop", labels, "BOUTIQUE\n<size=50%>Saute sous une boîte pour acheter</size>", new Vector3(-10.5f, 6.9f, -2.1f), 4f, 1.6f);
-            Label3D("Label_Start", labels, "DÉPART →", new Vector3(4.2f, 5f, -2.1f), 3f, 0.9f);
-            Label3D("Label_Finish", labels, "ARRIVÉE ↓", new Vector3(-1f, 11.5f, -2.1f), 3f, 0.9f);
-            Label3D("Label_Shaft", labels, "<size=70%>Wall jump ?</size>", new Vector3(24f, 3f, -2.1f), 2f, 0.6f);
-            Label3D("Label_Pit", labels, "<size=70%>Dash ?</size>", new Vector3(31.7f, 3f, -2.1f), 2f, 0.6f);
+            Label3D("Label_Shop", labels, "BOUTIQUE\n<size=50%>Saute sous une boîte pour acheter</size>", new Vector3(-10.5f, 6.75f, -2.1f), 4f, 1.6f);
+            Label3D("Label_Start", labels, "DÉPART →", new Vector3(2.4f, 5.6f, -2.1f), 2.5f, 0.8f);
+            Label3D("Label_Finish", labels, "ARRIVÉE ↓", new Vector3(-1f, 9.3f, -2.1f), 3f, 0.9f);
+            Label3D("Label_Shaft", labels, "<size=70%>Wall jump ?</size>", new Vector3(6.5f, 2.6f, -2.1f), 2f, 0.6f);
+            Label3D("Label_Pit", labels, "<size=70%>Dash ?</size>", new Vector3(18.25f, 3f, -2.1f), 2f, 0.6f);
             Label3D("Label_Controls", labels,
                 "<size=60%>Q/D ou ←/→ : bouger   Espace : sauter (maintenir = plus haut)\nSe plaquer contre un mur : glisser   Maj : dash   F9 : effacer la sauvegarde</size>",
                 new Vector3(-10.5f, 1.2f, -2.1f), 4.5f, 1.2f);
@@ -195,9 +192,9 @@ namespace Game.Editor
         static void BuildBackground(Sprite sprite)
         {
             var bg = new GameObject("Background_2D").transform;
-            BgLayer("BG_Far", bg, sprite, new Vector3(22f, 12f, 60f), new Vector3(200f, 60f, 1f), new Color(0.55f, 0.7f, 0.9f));
-            BgLayer("BG_Mid", bg, sprite, new Vector3(22f, 4f, 30f), new Vector3(150f, 14f, 1f), new Color(0.42f, 0.52f, 0.68f));
-            BgLayer("BG_Near", bg, sprite, new Vector3(22f, 1f, 12f), new Vector3(110f, 5f, 1f), new Color(0.32f, 0.4f, 0.48f));
+            BgLayer("BG_Far", bg, sprite, new Vector3(8f, 12f, 60f), new Vector3(160f, 60f, 1f), new Color(0.55f, 0.7f, 0.9f));
+            BgLayer("BG_Mid", bg, sprite, new Vector3(8f, 4f, 30f), new Vector3(110f, 14f, 1f), new Color(0.42f, 0.52f, 0.68f));
+            BgLayer("BG_Near", bg, sprite, new Vector3(8f, 1f, 12f), new Vector3(80f, 5f, 1f), new Color(0.32f, 0.4f, 0.48f));
         }
 
         static void BuildLighting()
