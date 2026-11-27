@@ -42,6 +42,9 @@ namespace Game.Editor
         const float PlayerRadius = 0.3f;
         const float PlayerWidth = 0.7f;
 
+        /// <summary>Upgrades vendus dans la boutique du niveau 1 (les autres seront vendus ailleurs).</summary>
+        static readonly string[] Level1ShopIds = { "score_per_lap", "clone", "wall_jump" };
+
         static Material _ground, _platform, _wall, _hazard, _box, _pole, _flag, _gateStart, _gateFinish;
         static TMP_FontAsset _font;
 
@@ -60,7 +63,8 @@ namespace Game.Editor
 
             BuildLighting();
             BuildGeometry();
-            var shopBoxes = BuildShop(upgrades);
+            // Le GameManager connaît tous les upgrades ; la boutique du niveau 1 n'en vend qu'une partie.
+            var shopBoxes = BuildShop(upgrades.FindAll(u => System.Array.IndexOf(Level1ShopIds, u.id) >= 0));
             BuildBackground(sprite);
 
             var player = BuildPlayer(sprite, new Vector3(-1f, 0.05f, 0f));
@@ -151,16 +155,17 @@ namespace Game.Editor
             Label3D("Label_Start", labels, "DÉPART →", new Vector3(2.4f, 5.6f, -2.1f), 2.5f, 0.8f);
             Label3D("Label_Finish", labels, "ARRIVÉE ↓", new Vector3(-1f, 9.3f, -2.1f), 3f, 0.9f);
             Label3D("Label_Shaft", labels, "<size=70%>Wall jump ?</size>", new Vector3(6.5f, 2.6f, -2.1f), 2f, 0.6f);
-            Label3D("Label_Pit", labels, "<size=70%>Dash ?</size>", new Vector3(18.25f, 3f, -2.1f), 2f, 0.6f);
             Label3D("Label_Controls", labels,
-                "<size=60%>Q/D ou ←/→ : bouger   Espace : sauter (maintenir = plus haut)\nSe plaquer contre un mur : glisser   Maj : dash   F9 : effacer la sauvegarde</size>",
+                "<size=60%>Q/D ou ←/→ : bouger   Espace : sauter (maintenir = plus haut)\nSe plaquer contre un mur : glisser   F9 : effacer la sauvegarde</size>",
                 new Vector3(-10.5f, 1.2f, -2.1f), 4.5f, 1.2f);
         }
 
         static int BuildShop(List<UpgradeDefinition> upgrades)
         {
             var shop = new GameObject("Shop").transform;
-            float x = -16f;
+            // Boîtes centrées dans la boutique (x -18..-3), espacées de 3.
+            const float spacing = 3f;
+            float x = -10.5f - spacing * (upgrades.Count - 1) * 0.5f;
             int count = 0;
             foreach (var up in upgrades)
             {
@@ -191,7 +196,7 @@ namespace Game.Editor
                 SetRef(box, "boxRenderer", rend);
                 SetRef(box, "label", label);
 
-                x += 2.2f;
+                x += spacing;
                 count++;
             }
             return count;
