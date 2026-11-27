@@ -116,12 +116,14 @@ namespace Game.Editor
             Block("Pit_Platform_2", solid, 19.1f, 20.3f, 1.0f, 1.4f, _platform);
 
             // --- Tour (montée vers le niveau haut) ---------------------------------------
-            Block("Tower_R1", solid, 30, 34, 1.6f, 2.0f, _platform);
-            Block("Tower_L1", solid, 26, 29.5f, 3.6f, 4.0f, _platform);
-            Block("Tower_R2", solid, 30, 34, 5.6f, 6.0f, _platform);
+            // Écart horizontal de 2.5 entre les colonnes : en sautant, le joueur a le temps de monter
+            // au-dessus de la plateforme suivante avant de l'atteindre (sinon la tête cogne dessous).
+            Block("Tower_R1", solid, 31, 34, 1.6f, 2.0f, _platform);
+            Block("Tower_L1", solid, 26.5f, 28.5f, 3.6f, 4.0f, _platform);
+            Block("Tower_R2", solid, 31, 34, 5.6f, 6.0f, _platform);
 
             // --- Niveau haut (y = 8), parcouru vers la gauche ----------------------------
-            Block("Upper_3", solid, 20, 26, 7.5f, 8, _ground);
+            Block("Upper_3", solid, 20, 27.5f, 7.5f, 8, _ground);
             Block("Upper_2", solid, 8, 17, 7.5f, 8, _ground);
             Spikes("Spikes_Upper", hazards, 11f, 12f, 8f);
             Block("Upper_1", solid, 1, 5, 7.5f, 8, _ground);
