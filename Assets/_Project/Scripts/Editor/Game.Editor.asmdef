@@ -4,6 +4,8 @@
     "references": [
         "Game.Runtime",
         "Unity.Cinemachine",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Core.Editor",
         "Unity.RenderPipelines.Universal.Runtime"

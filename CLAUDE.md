@@ -1,0 +1,42 @@
+# IncrementalPlatformer — notes pour Claude
+
+## Contexte
+- Plateformer incrémental en 2,5D (personnages et fonds en sprites 2D, monde en 3D). Unity **6000.6.11f1**, URP (Universal Renderer, pas le renderer 2D), physique **3D** avec le joueur bloqué sur le plan X/Y.
+- L'utilisateur débute sur Unity et git (il utilise GitHub Desktop). Lui répondre **en français**, expliquer simplement et donner les étapes dans l'éditeur.
+- Le jeu doit rester une création originale : reprendre des mécaniques du genre, mais jamais le nom, les visuels ou les niveaux d'un jeu existant.
+
+## Boucle de jeu
+- Le joueur parcourt une boucle (de la ligne de départ à la ligne d'arrivée). Chaque tour rapporte un score fixe (`ScorePerLap`, base 10), quel que soit le temps mis.
+- Le chrono mesure chaque tour. Un tour avec une mort rapporte le score mais ne peut pas devenir le record.
+- Les **clones** rejouent en boucle le meilleur tour sans mort, décalés dans le temps. Chaque tour de clone rapporte `ScorePerLap × CloneMultiplier` (base 0.1). Après un nouveau record, chaque clone change de trajet à la fin de son tour en cours.
+- La **boutique** est faite de boîtes frappées par en dessous (`UpgradeBox`). Les upgrades sont des ScriptableObjects (`UpgradeDefinition`) : effet + coût `round(base × growth^niveau)`.
+- **Capacités** : saut variable et accroche au mur dès le départ. Wall jump et dash horizontal (1 par saut, rechargé au sol ou au mur) se débloquent.
+- Le premier niveau doit rester **faisable avec le saut seul**. Les capacités ouvrent des raccourcis (shaft du wall jump, fosse du dash).
+
+## Code (`Assets/_Project/Scripts`)
+- `Runtime/` → assembly `Game.Runtime`
+  - `Player/` : `PlayerController` (mouvement), `PlayerStats` (réglages), `PlayerAbilities` (capacités), `PlayerInputReader` (entrées définies en code), `PlayerRespawn`, `PlayerVisual`, `IHeadBumpable`
+  - `Loop/` : `LapManager` (chrono et enregistrement), `LapGate` (départ et arrivée), `Checkpoint`, `Hazard`, `LapRecording`, `LapResult`
+  - `Incremental/` : `Progression` (toute la logique d'économie, en C# pur et testable), `UpgradeDefinition`, `UpgradeBox`, `CloneManager`
+  - `Core/` : `GameManager` (singleton : possède la Progression, applique les upgrades au joueur, gère la sauvegarde), `SaveSystem` / `SaveData` (JSON dans persistentDataPath), `NumberFormat`
+  - `UI/` : `HUDController`
+- `Editor/` → `Game.Editor` : `ProjectBootstrap` (setup URP et dossiers), `LevelBuilder` (construit **toute** la scène Main en code)
+- `Assets/_Project/Tests/EditMode` → tests NUnit sur Progression, sauvegarde, LapRecording et NumberFormat.
+
+## Commandes (Unity doit être FERMÉ : le projet est verrouillé sinon)
+```powershell
+$u = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Unity.exe"
+# Reconstruire la scène Main (écrase la scène !)
+& $u -batchmode -quit -projectPath . -executeMethod Game.Editor.ProjectBootstrap.RunBatch -logFile build.log
+# Tests EditMode (pas de -quit avec -runTests)
+& $u -batchmode -projectPath . -runTests -testPlatform EditMode -testResults results.xml -logFile tests.log
+```
+- `AssetDatabase.ImportPackage` est asynchrone et ne fonctionne pas avec `-quit`. Les ressources TMP ont été extraites à la main du `.unitypackage` (archive tar.gz) vers `Assets/TextMesh Pro`.
+- Dans `LevelBuilder.Build`, créer la scène **avant** les assets : `NewScene` décharge les assets créés juste avant.
+- Une capture faite avec `Camera.Render` en batchmode peut montrer de mauvaises couleurs de matériaux (artefact). Le rendu dans l'éditeur est correct.
+
+## Conventions
+- Namespaces `Game.*`. Commentaires et textes du jeu en français.
+- Tout réglage de game feel est exposé dans l'Inspector (`PlayerStats`).
+- Si l'utilisateur a modifié la scène à la main, ne pas relancer `LevelBuilder` sans lui demander (ça écrase la scène).
+- Un commit par étape significative, avec un message en français.
