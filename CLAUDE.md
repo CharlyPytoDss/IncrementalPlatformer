@@ -24,6 +24,13 @@
 - `Editor/` → `Game.Editor` : `ProjectBootstrap` (setup URP et dossiers), `LevelBuilder` (construit **toute** la scène Main en code)
 - `Assets/_Project/Tests/EditMode` → tests NUnit sur Progression, sauvegarde, LapRecording et NumberFormat.
 
+## Workflow avec l'utilisateur
+- L'utilisateur garde Unity ouvert. Pour reconstruire la scène ou lancer les tests, **lui demander de le faire lui-même** dans l'éditeur, au lieu de lui faire fermer Unity :
+  - scène : menu **Tools → Game → Rebuild Level** ;
+  - tests : **Window → General → Test Runner**, onglet **EditMode**, puis **Run All**.
+- Après une modification de scripts, il suffit qu'il revienne sur Unity, qui recompile tout seul. Vérifier les erreurs dans `Logs/Editor.log` (le journal de l'éditeur ouvert).
+- Les commandes batch ci-dessous ne servent que si Unity est fermé (vérifier `Temp/UnityLockfile` avant).
+
 ## Commandes (Unity doit être FERMÉ : le projet est verrouillé sinon)
 ```powershell
 $u = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Unity.exe"
