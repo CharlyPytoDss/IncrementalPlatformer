@@ -15,8 +15,8 @@ namespace Game.Incremental
         [SerializeField] Sprite sprite;
         [SerializeField] Color color = new(0.45f, 0.85f, 1f, 0.55f);
         [Tooltip("Position du visuel par rapport au point enregistré (les pieds du joueur). Z > 0 = derrière le joueur.")]
-        [SerializeField] Vector3 visualOffset = new(0f, 0.9f, 0.3f);
-        [SerializeField] Vector3 visualScale = new(0.8f, 1.8f, 1f);
+        [SerializeField] Vector3 visualOffset = new(0f, 0.7f, 0.3f);
+        [SerializeField] Vector3 visualScale = new(0.7f, 1.4f, 1f);
 
         class Ghost
         {

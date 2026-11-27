@@ -36,6 +36,11 @@ namespace Game.Editor
         const string UpgradesDir = Root + "/Data/Upgrades";
         const string PlaceholderSpritePath = Root + "/Art/Sprites/Placeholder_White.png";
         const float Depth = 4f;
+        // Taille du joueur. Si on la change, vérifier : plafond de la boutique (on ne doit pas tenir
+        // debout sur les boîtes), bas des murs du shaft, et hauteur de la ligne d'arrivée.
+        const float PlayerHeight = 1.4f;
+        const float PlayerRadius = 0.3f;
+        const float PlayerWidth = 0.7f;
 
         static Material _ground, _platform, _wall, _hazard, _box, _pole, _flag, _gateStart, _gateFinish;
         static TMP_FontAsset _font;
@@ -99,13 +104,14 @@ namespace Game.Editor
             Block("Wall_Right", solid, 34, 35, -1, 14, _wall);
 
             // Boutique : plafond bas (empêche de monter sur les boîtes) qui sert aussi de toit au niveau haut
-            Block("Shop_Ceiling", solid, -18, -3, 5.5f, 8, _wall);
+            // Boîtes : dessus à 4.2 ; plafond à 5.3 → 1.1 d'espace, moins que la taille du joueur (1.4).
+            Block("Shop_Ceiling", solid, -18, -3, 5.3f, 8, _wall);
 
             // --- Shaft du wall jump, juste après le départ (raccourci ~3 s) ---------------
-            // Murs suspendus sous les bords du trou x 5..8 du niveau haut. Bas des murs à 3.4 :
+            // Murs suspendus sous les bords du trou x 5..8 du niveau haut. Bas des murs à 3.0 :
             // on passe dessous en marchant, et un saut depuis le sol suffit pour s'y accrocher.
-            Block("Shaft_Wall_L", solid, 4.5f, 5, 3.4f, 7.5f, _wall);
-            Block("Shaft_Wall_R", solid, 8, 8.5f, 3.4f, 7.5f, _wall);
+            Block("Shaft_Wall_L", solid, 4.5f, 5, 3.0f, 7.5f, _wall);
+            Block("Shaft_Wall_R", solid, 8, 8.5f, 3.0f, 7.5f, _wall);
 
             // --- Parcours bas -------------------------------------------------------------
             Spikes("Spikes_A", hazards, 11f, 12.5f, 0f);
@@ -222,9 +228,9 @@ namespace Game.Editor
             var rb = player.AddComponent<Rigidbody>();
             rb.mass = 1f;
             var col = player.AddComponent<CapsuleCollider>();
-            col.radius = 0.35f;
-            col.height = 1.8f;
-            col.center = new Vector3(0f, 0.9f, 0f);
+            col.radius = PlayerRadius;
+            col.height = PlayerHeight;
+            col.center = new Vector3(0f, PlayerHeight * 0.5f, 0f);
             col.sharedMaterial = GetOrCreateNoFriction();
 
             player.AddComponent<PlayerStats>();
@@ -234,8 +240,8 @@ namespace Game.Editor
 
             var visual = new GameObject("Visual");
             visual.transform.SetParent(player.transform, false);
-            visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-            visual.transform.localScale = new Vector3(0.8f, 1.8f, 1f);
+            visual.transform.localPosition = new Vector3(0f, PlayerHeight * 0.5f, 0f);
+            visual.transform.localScale = new Vector3(PlayerWidth, PlayerHeight, 1f);
             var sr = visual.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.shadowCastingMode = ShadowCastingMode.On;
