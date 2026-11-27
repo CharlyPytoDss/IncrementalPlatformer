@@ -17,17 +17,19 @@
 
 ## Code (`Assets/_Project/Scripts`)
 - `Runtime/` → assembly `Game.Runtime`
-  - `Player/` : `PlayerController` (mouvement), `PlayerStats` (réglages), `PlayerAbilities` (capacités), `PlayerInputReader` (entrées définies en code), `PlayerRespawn`, `PlayerVisual`, `IHeadBumpable`
+  - `Player/` : `PlayerController` (mouvement), `PlayerMovementConfig` (asset de réglages), `PlayerStats` (lien vers la config et bonus des upgrades), `PlayerAbilities` (capacités), `PlayerInputReader` (entrées définies en code), `PlayerRespawn`, `PlayerVisual`, `IHeadBumpable`
   - `Loop/` : `LapManager` (chrono et enregistrement), `LapGate` (départ et arrivée), `Checkpoint`, `Hazard`, `LapRecording`, `LapResult`
   - `Incremental/` : `Progression` (toute la logique d'économie, en C# pur et testable), `UpgradeDefinition`, `UpgradeBox`, `CloneManager`
-  - `Core/` : `GameManager` (singleton : possède la Progression, applique les upgrades au joueur, gère la sauvegarde), `SaveSystem` / `SaveData` (JSON dans persistentDataPath), `NumberFormat`
+  - `Core/` : `GameConfig` (asset d'économie), `GameManager` (singleton : possède la Progression, applique les upgrades au joueur, gère la sauvegarde), `SaveSystem` / `SaveData` (JSON dans persistentDataPath), `NumberFormat`
   - `UI/` : `HUDController`
-- `Editor/` → `Game.Editor` : `ProjectBootstrap` (setup URP et dossiers), `LevelBuilder` (construit **toute** la scène Main en code)
+- `Editor/` → `Game.Editor` : `ProjectBootstrap` (setup URP et dossiers), `LevelBuilder` (génère prefabs et scène d'exemple), `GameMenu` (raccourcis du menu Tools → Game)
 - `Assets/_Project/Tests/EditMode` → tests NUnit sur Progression, sauvegarde, LapRecording et NumberFormat.
 
 ## Workflow avec l'utilisateur
+- Le projet est un **template pour des étudiants**. Tout doit rester modifiable sans code : configs en assets (`Data/Config/GameConfig`, `Data/Config/PlayerMovement`), upgrades en assets (`Data/Upgrades`), niveau fait de prefabs (`Prefabs/World`, `Prefabs/Shop`, `Prefabs/Characters`, `Prefabs/UI`). Garder `GUIDE_ETUDIANTS.md` à jour à chaque changement de ce qui est configurable.
+- `LevelBuilder` ne crée prefabs, configs et upgrades **que s'ils n'existent pas** (les modifications des étudiants sont préservées). Il recrée en revanche toute la scène. Depuis la version à prefabs, **la scène est la référence** : on modifie le niveau dans la scène, et on ne régénère que pour repartir de l'exemple. Si on change un prefab dans `LevelBuilder`, l'asset existant n'est pas mis à jour : il faut supprimer le prefab ou le modifier directement.
 - L'utilisateur garde Unity ouvert. Pour reconstruire la scène ou lancer les tests, **lui demander de le faire lui-même** dans l'éditeur, au lieu de lui faire fermer Unity :
-  - scène : menu **Tools → Game → Rebuild Level** ;
+  - scène : menu **Tools → Game → Avancé → Générer le niveau d'exemple** ;
   - tests : **Window → General → Test Runner**, onglet **EditMode**, puis **Run All**.
 - Après une modification de scripts, il suffit qu'il revienne sur Unity, qui recompile tout seul. Vérifier les erreurs dans `Logs/Editor.log` (le journal de l'éditeur ouvert).
 - Les commandes batch ci-dessous ne servent que si Unity est fermé (vérifier `Temp/UnityLockfile` avant).
@@ -46,6 +48,6 @@ $u = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Unity.exe"
 
 ## Conventions
 - Namespaces `Game.*`. Commentaires et textes du jeu en français.
-- Tout réglage de game feel est exposé dans l'Inspector (`PlayerStats`).
+- Les réglages de game feel sont dans l'asset `PlayerMovementConfig`, avec des Tooltips. Les upgrades ne modifient jamais un asset : ils passent par des bonus à l'exécution (`PlayerStats.moveSpeedBonus`).
 - Si l'utilisateur a modifié la scène à la main, ne pas relancer `LevelBuilder` sans lui demander (ça écrase la scène).
 - Un commit par étape significative, avec un message en français.
