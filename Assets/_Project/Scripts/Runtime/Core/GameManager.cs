@@ -18,23 +18,18 @@ namespace Game.Core
     {
         public static GameManager Instance { get; private set; }
 
-        [Header("Économie")]
-        [SerializeField] List<UpgradeDefinition> upgrades = new();
-        [SerializeField] double baseScorePerLap = 10;
-        [Tooltip("Part du score par tour gagnée par un clone à chaque tour (0.1 = 10 %).")]
-        [SerializeField] double baseCloneMultiplier = 0.1;
+        [Tooltip("Réglages d'économie et liste des upgrades (Assets/_Project/Data/Config/GameConfig.asset).")]
+        [SerializeField] GameConfig config;
 
         [Header("Joueur")]
         [SerializeField] PlayerStats playerStats;
         [SerializeField] PlayerAbilities playerAbilities;
 
-        [Header("Sauvegarde")]
-        [SerializeField] bool useSaveFile = true;
-        [SerializeField] float autosaveInterval = 15f;
+        [Header("Debug")]
         [Tooltip("En éditeur ou build de développement : F9 efface la sauvegarde et recharge la scène.")]
         [SerializeField] bool debugResetKey = true;
 
-        float _baseMoveSpeed;
+        bool UseSaveFile => config != null && config.useSaveFile;
         float _autosaveTimer;
         bool _dirty;
         bool _resetting;
@@ -52,10 +47,15 @@ namespace Game.Core
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
 
-            if (playerStats != null) _baseMoveSpeed = playerStats.moveSpeed;
+            if (config == null)
+            {
+                Debug.LogError("[GameManager] Aucun GameConfig assigné : valeurs par défaut utilisées, sans upgrades.", this);
+                config = ScriptableObject.CreateInstance<GameConfig>();
+                config.useSaveFile = false;
+            }
 
-            Progression = new Progression(upgrades, baseScorePerLap, baseCloneMultiplier);
-            if (useSaveFile) Progression.Load(SaveSystem.Load());
+            Progression = new Progression(config.upgrades, config.baseScorePerLap, config.baseCloneMultiplier);
+            if (UseSaveFile) Progression.Load(SaveSystem.Load());
             ApplyUpgrades();
         }
 
@@ -66,10 +66,10 @@ namespace Game.Core
 
         void Update()
         {
-            if (useSaveFile && _dirty)
+            if (UseSaveFile && _dirty)
             {
                 _autosaveTimer += Time.unscaledDeltaTime;
-                if (_autosaveTimer >= autosaveInterval) Save();
+                if (_autosaveTimer >= config.autosaveInterval) Save();
             }
 
             if (debugResetKey && (Application.isEditor || Debug.isDebugBuild) &&
@@ -116,7 +116,7 @@ namespace Game.Core
                 playerAbilities.wallJump = Progression.HasWallJump;
                 playerAbilities.dash = Progression.HasDash;
             }
-            if (playerStats != null) playerStats.moveSpeed = _baseMoveSpeed + Progression.MoveSpeedBonus;
+            if (playerStats != null) playerStats.moveSpeedBonus = Progression.MoveSpeedBonus;
         }
 
         // ---------------------------------------------------------------- Sauvegarde
@@ -125,7 +125,7 @@ namespace Game.Core
         {
             _dirty = false;
             _autosaveTimer = 0f;
-            if (!useSaveFile || _resetting || Progression == null) return;
+            if (!UseSaveFile || _resetting || Progression == null) return;
             SaveSystem.Save(Progression.ToSaveData());
         }
 

@@ -32,19 +32,20 @@ namespace Game.Editor
             "Settings",
         };
 
-        [MenuItem("Tools/Game/Setup Project (URP, dossiers, TMP)")]
+        [MenuItem("Tools/Game/Avancé/Setup Project (URP, dossiers, TMP)", priority = 200)]
         public static void SetupMenu()
         {
             ImportTmpEssentials();
             Setup();
         }
 
-        [MenuItem("Tools/Game/Rebuild Level (écrase la scène Main)")]
+        [MenuItem("Tools/Game/Avancé/Générer le niveau d'exemple (ÉCRASE la scène Main)", priority = 201)]
         public static void RebuildLevelMenu()
         {
-            if (!EditorUtility.DisplayDialog("Rebuild Level",
-                    "Recréer entièrement la scène Main ? Les modifications faites à la main dans la scène seront perdues.",
-                    "Recréer", "Annuler"))
+            if (!EditorUtility.DisplayDialog("Générer le niveau d'exemple",
+                    "La scène Main va être ENTIÈREMENT recréée : toutes les modifications faites dans la scène seront perdues.\n\n" +
+                    "Les prefabs, configs et upgrades existants ne sont PAS modifiés.",
+                    "Recréer la scène", "Annuler"))
                 return;
             Setup();
             LevelBuilder.Build();

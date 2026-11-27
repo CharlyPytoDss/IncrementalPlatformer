@@ -9,19 +9,19 @@ namespace Game.Incremental
     /// Fait apparaître les clones : des fantômes qui rejouent en boucle le meilleur tour du joueur,
     /// décalés dans le temps. Chaque tour terminé par un clone rapporte ScorePerLap × CloneMultiplier.
     /// Après un nouveau record, chaque clone passe au nouveau trajet à la fin de son tour en cours.
+    ///
+    /// Apparence : prefab Assets/_Project/Prefabs/Characters/Clone (pivot = pieds du personnage).
+    /// Le clone n'a pas de collider : il ne touche rien et ne meurt pas.
     /// </summary>
     public class CloneManager : MonoBehaviour
     {
-        [SerializeField] Sprite sprite;
-        [SerializeField] Color color = new(0.45f, 0.85f, 1f, 0.55f);
-        [Tooltip("Position du visuel par rapport au point enregistré (les pieds du joueur). Z > 0 = derrière le joueur.")]
-        [SerializeField] Vector3 visualOffset = new(0f, 0.7f, 0.3f);
-        [SerializeField] Vector3 visualScale = new(0.7f, 1.4f, 1f);
+        [Tooltip("Prefab instancié pour chaque clone. Son origine correspond aux pieds du joueur.")]
+        [SerializeField] GameObject clonePrefab;
 
         class Ghost
         {
             public Transform transform;
-            public SpriteRenderer renderer;
+            public SpriteRenderer[] renderers;
             public LapRecording recording;
             public float time;
         }
@@ -75,23 +75,30 @@ namespace Game.Incremental
 
         Ghost CreateGhost(int index)
         {
-            var go = new GameObject($"Clone_{index:00}");
-            go.transform.SetParent(transform, false);
-            var visual = new GameObject("Visual");
-            visual.transform.SetParent(go.transform, false);
-            visual.transform.localPosition = visualOffset;
-            visual.transform.localScale = visualScale;
-            var sr = visual.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
-            sr.color = color;
-            return new Ghost { transform = go.transform, renderer = sr };
+            GameObject go;
+            if (clonePrefab != null)
+            {
+                go = Instantiate(clonePrefab, transform);
+            }
+            else
+            {
+                Debug.LogWarning("[CloneManager] Aucun prefab de clone assigné.", this);
+                go = new GameObject();
+                go.transform.SetParent(transform, false);
+            }
+            go.name = $"Clone_{index:00}";
+
+            // Un clone ne doit jamais interagir avec le niveau.
+            foreach (var c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
+
+            return new Ghost { transform = go.transform, renderers = go.GetComponentsInChildren<SpriteRenderer>() };
         }
 
         static void Pose(Ghost g)
         {
             g.recording.Evaluate(g.time, out var pos, out bool facingLeft, out _);
             g.transform.position = new Vector3(pos.x, pos.y, 0f);
-            g.renderer.flipX = facingLeft;
+            foreach (var sr in g.renderers) sr.flipX = facingLeft;
         }
     }
 }

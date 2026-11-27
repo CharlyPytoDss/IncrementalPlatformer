@@ -44,6 +44,8 @@ namespace Game.Player
         Collider _lastBumped;
         float _lastBumpTime;
 
+        PlayerMovementConfig Cfg => _stats.Config;
+
         public PlayerState State { get; private set; }
         public bool FacingLeft { get; private set; }
         public Vector3 Velocity => _rb != null ? _rb.linearVelocity : Vector3.zero;
@@ -112,13 +114,13 @@ namespace Game.Player
             }
 
             // --- Dash -----------------------------------------------------------------
-            bool dashBuffered = now - _lastDashPressedTime <= _stats.inputBufferTime;
+            bool dashBuffered = now - _lastDashPressedTime <= Cfg.inputBufferTime;
             if (_abilities.dash && _dashAvailable && now >= _dashReadyTime && dashBuffered)
             {
                 _dashDir = Mathf.Abs(input) > 0.1f ? (int)Mathf.Sign(input) : (FacingLeft ? -1 : 1);
                 if (wallDir != 0 && _dashDir == wallDir) _dashDir = -wallDir; // contre un mur : on dash à l'opposé
-                _dashEndTime = now + _stats.dashDuration;
-                _dashReadyTime = _dashEndTime + _stats.dashCooldown;
+                _dashEndTime = now + Cfg.dashDuration;
+                _dashReadyTime = _dashEndTime + Cfg.dashCooldown;
                 _dashAvailable = false;
                 _lastDashPressedTime = float.NegativeInfinity;
                 FacingLeft = _dashDir < 0;
@@ -128,14 +130,14 @@ namespace Game.Player
             if (now < _dashEndTime)
             {
                 State = PlayerState.Dashing;
-                _rb.linearVelocity = new Vector3(_dashDir * _stats.dashSpeed, 0f, 0f);
+                _rb.linearVelocity = new Vector3(_dashDir * Cfg.dashSpeed, 0f, 0f);
                 return;
             }
 
             // --- Horizontal -----------------------------------------------------------
-            float target = input * _stats.moveSpeed;
-            float accel = Mathf.Abs(target) > 0.01f ? _stats.acceleration : _stats.deceleration;
-            if (!grounded) accel *= _stats.airControl;
+            float target = input * _stats.MoveSpeed;
+            float accel = Mathf.Abs(target) > 0.01f ? Cfg.acceleration : Cfg.deceleration;
+            if (!grounded) accel *= Cfg.airControl;
             if (now < _wallJumpLockUntil) accel *= 0.2f;
             v.x = Mathf.MoveTowards(v.x, target, accel * dt);
 
@@ -145,22 +147,22 @@ namespace Game.Player
             if (sliding) _dashAvailable = true;
 
             // --- Saut / wall jump -----------------------------------------------------
-            bool jumpBuffered = now - _lastJumpPressedTime <= _stats.inputBufferTime;
+            bool jumpBuffered = now - _lastJumpPressedTime <= Cfg.inputBufferTime;
             if (jumpBuffered)
             {
-                if (now - _lastGroundedTime <= _stats.coyoteTime)
+                if (now - _lastGroundedTime <= Cfg.coyoteTime)
                 {
-                    v.y = JumpVelocity(_stats.jumpHeight);
+                    v.y = JumpVelocity(Cfg.jumpHeight);
                     _lastGroundedTime = float.NegativeInfinity;
                     _lastJumpPressedTime = float.NegativeInfinity;
                     sliding = false;
                     Jumped?.Invoke();
                 }
-                else if (_abilities.wallJump && now - _lastWallTime <= _stats.coyoteTime)
+                else if (_abilities.wallJump && now - _lastWallTime <= Cfg.coyoteTime)
                 {
-                    v.x = -_lastWallDir * _stats.wallJumpPush;
-                    v.y = JumpVelocity(_stats.wallJumpHeight);
-                    _wallJumpLockUntil = now + _stats.wallJumpControlLock;
+                    v.x = -_lastWallDir * Cfg.wallJumpPush;
+                    v.y = JumpVelocity(Cfg.wallJumpHeight);
+                    _wallJumpLockUntil = now + Cfg.wallJumpControlLock;
                     FacingLeft = _lastWallDir > 0;
                     _lastWallTime = float.NegativeInfinity;
                     _lastJumpPressedTime = float.NegativeInfinity;
@@ -170,10 +172,10 @@ namespace Game.Player
             }
 
             // --- Gravité (saut variable : relâcher Saut en montée = gravité renforcée) ---
-            float gravity = Physics.gravity.y * _stats.gravityScale;
-            if (v.y > 0f && !_input.JumpHeld) gravity *= _stats.jumpCutGravityMultiplier;
+            float gravity = Physics.gravity.y * Cfg.gravityScale;
+            if (v.y > 0f && !_input.JumpHeld) gravity *= Cfg.jumpCutGravityMultiplier;
             v.y += gravity * dt;
-            float maxFall = sliding ? _stats.wallSlideSpeed : _stats.maxFallSpeed;
+            float maxFall = sliding ? Cfg.wallSlideSpeed : Cfg.maxFallSpeed;
             v.y = Mathf.Max(v.y, -maxFall);
 
             if (v.y > 0f) CheckHeadBump(ref v, dt);
@@ -183,7 +185,7 @@ namespace Game.Player
             State = grounded ? PlayerState.Grounded : sliding ? PlayerState.WallSliding : PlayerState.Airborne;
         }
 
-        float JumpVelocity(float height) => Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * _stats.gravityScale * height);
+        float JumpVelocity(float height) => Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * Cfg.gravityScale * height);
 
         // ---------------------------------------------------------------- Détections
 
