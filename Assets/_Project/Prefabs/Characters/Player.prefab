@@ -107,9 +107,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerVisual
   controller: {fileID: 6519180148868474707}
   spriteRenderer: {fileID: 1892850588427060575}
+  animations: {fileID: 11400000, guid: cd3360a60ce3af24290639cf4179cd1f, type: 2}
+  animator: {fileID: 0}
   normalColor: {r: 0.95, g: 0.35, b: 0.4, a: 1}
   wallSlideColor: {r: 1, g: 0.6, b: 0.45, a: 1}
   dashColor: {r: 1, g: 1, b: 1, a: 1}
+  glideColor: {r: 0.75, g: 0.6, b: 1, a: 1}
+  blinkSpeed: 20
 --- !u!1 &8672823368180233774
 GameObject:
   m_ObjectHideFlags: 0
@@ -212,6 +216,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerStats
   config: {fileID: 11400000, guid: ac89fe8c319f12c4daa7038ae6758cde, type: 2}
   moveSpeedBonus: 0
+  jumpHeightBonus: 0
 --- !u!114 &3762097360850420000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -225,8 +230,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerAbilities
   wallGrip: 1
+  wallSlideMultiplier: 1
   wallJump: 0
+  airJumps: 0
+  glide: 0
   dash: 0
+  dashCharges: 1
+  directionalDash: 0
 --- !u!114 &6519180148868474707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -257,3 +267,7 @@ MonoBehaviour:
   respawnDelay: 0.35
   killY: -15
   visualRoot: {fileID: 5358621308214144087}
+  shieldInvulnerability: 1
+  shieldBounceHeight: 1.5
+  shieldsPerLap: 0
+  respawnDelayMultiplier: 1

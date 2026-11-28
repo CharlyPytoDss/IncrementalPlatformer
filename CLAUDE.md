@@ -26,7 +26,9 @@
   - `Incremental/` : `Progression` (toute la logique d'économie, en C# pur et testable), `UpgradeDefinition`, `UpgradeBox`, `CloneManager`, `Coin` / `CoinManager`, `UpgradeUnlockable`
   - `Core/` : `GameConfig` (asset d'économie), `GameManager` (singleton : possède la Progression, applique les upgrades au joueur, gère la sauvegarde), `SaveSystem` / `SaveData` (JSON dans persistentDataPath), `NumberFormat`
   - `UI/` : `HUDController`
-- `Editor/` → `Game.Editor` : `ProjectBootstrap` (setup URP et dossiers), `LevelBuilder` (génère prefabs et scène d'exemple), `GameMenu` (raccourcis du menu Tools → Game)
+  - Animations : `Player/SpriteAnimationSet` (asset d'images par état, sans Animator, joué par `PlayerVisual` et par `CloneManager` pour les clones à partir de l'état enregistré). Sons : `Core/GameAudioConfig` (asset relié à `GameConfig.sounds`) et `Core/AudioManager`, créé à l'exécution par le GameManager et abonné aux événements du jeu.
+- `Editor/` → `Game.Editor` : `ProjectBootstrap` (setup URP et dossiers), `LevelBuilder` (génère prefabs et scène d'exemple), `GameMenu` (raccourcis du menu Tools → Game), `TemplateContent` (crée les sons et animations d'exemple et les relie au GameConfig et au prefab Player, sans toucher la scène ; batch : `-executeMethod Game.Editor.TemplateContent.RunBatch`)
+- Les sons d'exemple (`Audio/SFX`, `Audio/Music`) ont été synthétisés par un script Python (pas d'assets externes) ; les images d'animation d'exemple sont dessinées en code par `TemplateContent`.
 - `Assets/_Project/Tests/EditMode` → tests NUnit sur Progression, sauvegarde, LapRecording et NumberFormat.
 
 ## Workflow avec l'utilisateur

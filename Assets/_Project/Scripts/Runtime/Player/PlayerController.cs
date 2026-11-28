@@ -59,6 +59,8 @@ namespace Game.Player
         public event Action AirJumped;
         public event Action WallJumped;
         public event Action Dashed;
+        /// <summary>Le joueur touche le sol après avoir été en l'air (son d'atterrissage…).</summary>
+        public event Action Landed;
 
         void Awake()
         {
@@ -202,6 +204,7 @@ namespace Game.Player
 
             v.z = 0f;
             _rb.linearVelocity = v;
+            if (grounded && State != PlayerState.Grounded && State != PlayerState.Dashing) Landed?.Invoke();
             State = grounded ? PlayerState.Grounded
                 : sliding ? PlayerState.WallSliding
                 : gliding ? PlayerState.Gliding

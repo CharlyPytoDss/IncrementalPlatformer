@@ -81,6 +81,7 @@ namespace Game.Editor
             var gameConfig = GetOrCreateAsset<GameConfig>($"{ConfigDir}/GameConfig.asset", c => c.upgrades = new List<UpgradeDefinition>(upgrades));
             AddNewUpgradesToConfig(gameConfig);
             CreatePrefabs(movement, upgrades.Find(u => u.id == "shortcut_door"));
+            TemplateContent.EnsureSoundsAndAnimations(gameConfig);
             AssetDatabase.SaveAssets();
 
             BuildLighting();
@@ -653,7 +654,7 @@ namespace Game.Editor
                     : new Color32(255, 255, 255, 255));
         }
 
-        static Sprite GetOrCreateSprite(string path, int w, int h, float ppu, SpriteAlignment pivot, Func<int, int, Color32> pixel)
+        internal static Sprite GetOrCreateSprite(string path, int w, int h, float ppu, SpriteAlignment pivot, Func<int, int, Color32> pixel)
         {
             if (!File.Exists(path))
             {

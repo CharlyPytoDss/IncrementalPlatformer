@@ -45,5 +45,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5ec4a48cccb6ceb45b9ee145e69677f7, type: 2}
   - {fileID: 11400000, guid: aaae85e0c31cd98428bacdac802c539c, type: 2}
   - {fileID: 11400000, guid: 58483d677defda34c82c90cd055d8e3d, type: 2}
+  sounds: {fileID: 11400000, guid: 762ebc3386734cf4ab6deb9c2a742d37, type: 2}
   useSaveFile: 1
   autosaveInterval: 15

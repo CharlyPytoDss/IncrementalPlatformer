@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game.Core;
 using Game.Loop;
+using Game.Player;
 using UnityEngine;
 
 namespace Game.Incremental
@@ -20,6 +21,8 @@ namespace Game.Incremental
         [SerializeField] GameObject clonePrefab;
         [Tooltip("Prefab du clone champion (upgrade 'Clone champion'). S'il est vide, le prefab normal est utilisé.")]
         [SerializeField] GameObject championPrefab;
+        [Tooltip("Animations des clones. Vide = les mêmes que le joueur (champ Animations de son Player Visual).")]
+        [SerializeField] SpriteAnimationSet cloneAnimations;
 
         class Ghost
         {
@@ -28,10 +31,24 @@ namespace Game.Incremental
             public LapRecording recording;
             public float time;
             public bool champion;
+            public readonly SpriteAnimationPlayer anim = new();
+            public Vector2 lastPos;
+            public bool hasLastPos;
         }
 
         readonly List<Ghost> _ghosts = new();
         Ghost _champion;
+        SpriteAnimationSet _animations;
+
+        void Start()
+        {
+            _animations = cloneAnimations;
+            if (_animations == null)
+            {
+                var visual = FindAnyObjectByType<PlayerVisual>();
+                if (visual != null) _animations = visual.Animations;
+            }
+        }
 
         void Update()
         {
@@ -48,7 +65,7 @@ namespace Game.Incremental
             if (_champion != null) Advance(_champion, dt, gm);
         }
 
-        static void Advance(Ghost g, float dt, GameManager gm)
+        void Advance(Ghost g, float dt, GameManager gm)
         {
             var best = gm.Progression.BestLap;
             g.time += dt;
@@ -62,7 +79,7 @@ namespace Game.Incremental
                     g.time = Mathf.Min(g.time, g.recording.Duration);
                 }
             }
-            Pose(g);
+            Pose(g, dt);
         }
 
         void UpdateChampion(Progression p)
@@ -121,11 +138,25 @@ namespace Game.Incremental
             return new Ghost { transform = go.transform, renderers = go.GetComponentsInChildren<SpriteRenderer>() };
         }
 
-        static void Pose(Ghost g)
+        void Pose(Ghost g, float dt)
         {
-            g.recording.Evaluate(g.time, out var pos, out bool facingLeft, out _);
+            g.recording.Evaluate(g.time, out var pos, out bool facingLeft, out byte state);
             g.transform.position = new Vector3(pos.x, pos.y, 0f);
+
+            Sprite frame = null;
+            if (_animations != null && _animations.HasAnyFrame && dt > 0f)
+            {
+                // Vitesse déduite du déplacement (un saut de position = retour au début du tour : on l'ignore).
+                Vector2 velocity = g.hasLastPos ? (pos - g.lastPos) / dt : Vector2.zero;
+                if (velocity.sqrMagnitude > 60f * 60f) velocity = Vector2.zero;
+                frame = g.anim.Tick(_animations, (PlayerState)state, velocity, dt);
+            }
+            g.lastPos = pos;
+            g.hasLastPos = true;
+
             foreach (var sr in g.renderers) sr.flipX = facingLeft;
+            // L'animation remplace l'image du premier Sprite Renderer (les autres restent des décorations).
+            if (frame != null && g.renderers.Length > 0) g.renderers[0].sprite = frame;
         }
     }
 }

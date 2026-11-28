@@ -42,6 +42,8 @@ namespace Game.Core
         public event Action Changed;
         public event Action<LapResult> LapCompleted;
         public event Action<UpgradeDefinition> UpgradeBought;
+        /// <summary>Achat impossible (pas assez de score ou niveau max).</summary>
+        public event Action<UpgradeDefinition> UpgradeRefused;
         public event Action<double> CloneLapCompleted;
 
         void Awake()
@@ -57,6 +59,7 @@ namespace Game.Core
             }
 
             Progression = Progression.FromConfig(config);
+            if (config.sounds != null) AudioManager.Create(config.sounds, transform);
             if (UseSaveFile)
             {
                 var data = SaveSystem.Load();
@@ -127,7 +130,11 @@ namespace Game.Core
 
         public bool TryBuy(UpgradeDefinition def)
         {
-            if (!Progression.TryBuy(def)) return false;
+            if (!Progression.TryBuy(def))
+            {
+                UpgradeRefused?.Invoke(def);
+                return false;
+            }
             OnUpgradesChanged();
             UpgradeBought?.Invoke(def);
             return true;

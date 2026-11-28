@@ -39,6 +39,10 @@ namespace Game.Core
                  "Un upgrade absent de cette liste n'a aucun effet, même s'il est acheté.")]
         public List<UpgradeDefinition> upgrades = new();
 
+        [Header("Sons")]
+        [Tooltip("Sons et musique du jeu (Tools > Game > Sons du jeu). Vide = jeu muet.")]
+        public GameAudioConfig sounds;
+
         [Header("Sauvegarde")]
         [Tooltip("Décocher pour tester sans sauvegarde (chaque Play repart de zéro).")]
         public bool useSaveFile = true;
