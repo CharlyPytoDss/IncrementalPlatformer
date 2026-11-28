@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_ScorePerLap
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: score_per_lap
-  displayName: Score/tour
+  displayName: +5 Score/tour
   description: "+5 score \xE0 chaque tour"
   icon: {fileID: 0}
   effect: 0

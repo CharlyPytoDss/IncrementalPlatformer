@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e46e21e08d1faf449d9f424a188fe24, type: 3}
+  m_Name: PlayerMovement
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerMovementConfig
+  moveSpeed: 7
+  acceleration: 70
+  deceleration: 80
+  airControl: 0.75
+  jumpHeight: 2.6
+  jumpCutGravityMultiplier: 2.5
+  coyoteTime: 0.1
+  inputBufferTime: 0.12
+  gravityScale: 2.5
+  maxFallSpeed: 22
+  wallSlideSpeed: 2
+  wallJumpHeight: 2.2
+  wallJumpPush: 7.5
+  wallJumpControlLock: 0.15
+  dashSpeed: 20
+  dashDuration: 0.15
+  dashCooldown: 0.1
