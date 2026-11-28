@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: coins
   displayName: "Pi\xE8ces bonus"
+  gainText: 
   description: "+1 pi\xE8ce sur la boucle (+20 % du tour)"
   icon: {fileID: 0}
   effect: 12

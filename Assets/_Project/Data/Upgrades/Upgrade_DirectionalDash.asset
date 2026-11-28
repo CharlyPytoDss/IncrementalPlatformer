@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: directional_dash
   displayName: Dash 8 directions
+  gainText: 
   description: Le dash suit la direction tenue
   icon: {fileID: 0}
   effect: 18

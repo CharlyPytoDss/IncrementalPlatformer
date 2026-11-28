@@ -82,6 +82,10 @@ namespace Game.Incremental
         public string id = "upgrade_id";
         [Tooltip("Texte affiché sur la boîte.")]
         public string displayName = "Upgrade";
+        [Tooltip("Texte principal de la boîte, mis à jour à chaque achat.\n" +
+                 "{0} = ce que rapporte le prochain niveau (ex. « +{0} score/tour »), {1} = la même valeur en % (0.1 → 10 %).\n" +
+                 "Vide = la boîte affiche le nom.")]
+        public string gainText;
         [TextArea] public string description;
         public Sprite icon;
 

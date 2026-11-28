@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: offline_income
   displayName: Revenu hors ligne
+  gainText: 
   description: Les clones gagnent +10 % hors ligne (8 h max)
   icon: {fileID: 0}
   effect: 11

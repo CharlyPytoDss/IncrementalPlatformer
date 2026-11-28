@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: clone
   displayName: +1 Clone
+  gainText: "+{0} clone"
   description: "Un fant\xF4me rejoue ton meilleur tour"
   icon: {fileID: 0}
   effect: 1

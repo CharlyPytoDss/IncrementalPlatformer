@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: magnet
   displayName: Aimant
+  gainText: 
   description: "Attire les pi\xE8ces (de pr\xE8s, puis de loin)"
   icon: {fileID: 0}
   effect: 13

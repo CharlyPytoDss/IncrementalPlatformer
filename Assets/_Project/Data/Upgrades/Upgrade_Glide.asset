@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: glide
   displayName: Planer
+  gainText: 
   description: Maintiens Saut en tombant pour planer
   icon: {fileID: 0}
   effect: 20

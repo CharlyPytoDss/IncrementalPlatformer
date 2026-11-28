@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: record_bonus
   displayName: Prime de record
+  gainText: 
   description: "Record battu : +1\xD7 le score par tour"
   icon: {fileID: 0}
   effect: 8

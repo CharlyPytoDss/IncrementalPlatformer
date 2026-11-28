@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: score_multiplier
   displayName: "Score \xD7"
+  gainText: 
   description: +10 % de score par tour
   icon: {fileID: 0}
   effect: 6

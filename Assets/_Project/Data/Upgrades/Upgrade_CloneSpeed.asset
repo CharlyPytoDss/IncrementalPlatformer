@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: clone_speed
   displayName: Clones rapides
+  gainText: 
   description: Les clones rejouent +10 % plus vite
   icon: {fileID: 0}
   effect: 14

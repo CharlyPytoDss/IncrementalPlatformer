@@ -194,6 +194,24 @@ namespace Game.Tests
         }
 
         [Test]
+        public void NextLevelGain_FollowsMilestones_AndScoreMultiplier()
+        {
+            var flat = Def(UpgradeEffect.ScorePerLap, 5);
+            flat.milestoneEvery = 5;
+            var p = With((flat, 4));
+            Assert.AreEqual(30, p.NextLevelGain(flat), 1e-9);  // 20 → 50 : le palier
+            p.SetLevel(flat, 5);
+            Assert.AreEqual(10, p.NextLevelGain(flat), 1e-9);  // 50 → 60 : +5 × 2 après le palier
+
+            var mult = Def(UpgradeEffect.ScoreMultiplier, 0.5f);
+            var p2 = With((flat, 5), (mult, 2));               // score × 2
+            Assert.AreEqual(20, p2.NextLevelGain(flat), 1e-9);
+
+            var capped = Def(UpgradeEffect.AirJump, 1, max: 1);
+            Assert.AreEqual(0, With((capped, 1)).NextLevelGain(capped), 1e-9, "au maximum");
+        }
+
+        [Test]
         public void Milestones_DisabledByDefault_AndRespectMaxLevel()
         {
             var plain = Def(UpgradeEffect.ScorePerLap, 5);

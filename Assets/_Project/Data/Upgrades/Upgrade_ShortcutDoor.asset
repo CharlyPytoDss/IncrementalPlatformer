@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: shortcut_door
   displayName: Porte de raccourci
+  gainText: 
   description: Ouvre les portes de raccourci
   icon: {fileID: 0}
   effect: 24

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: streak
   displayName: "S\xE9rie"
+  gainText: 
   description: "+5 % par tour sans mort d'affil\xE9e (max +10 % par niveau)"
   icon: {fileID: 0}
   effect: 9

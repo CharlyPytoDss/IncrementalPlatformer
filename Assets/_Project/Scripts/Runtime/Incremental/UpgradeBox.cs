@@ -38,6 +38,13 @@ namespace Game.Incremental
         void Awake()
         {
             if (visual != null) _visualRest = visual.localPosition;
+            if (label != null && !label.enableAutoSizing)
+            {
+                // Le texte rétrécit tout seul s'il est trop long pour la boîte (gros nombres).
+                label.fontSizeMax = label.fontSize;
+                label.fontSizeMin = label.fontSize * 0.4f;
+                label.enableAutoSizing = true;
+            }
         }
 
         public void OnHeadBump(PlayerController player)
@@ -70,9 +77,9 @@ namespace Game.Incremental
                 string price = maxed ? "MAX" : NumberFormat.Format(p.GetCost(upgrade));
                 int next = maxed ? -1 : upgrade.NextMilestoneLevel(level);
                 string milestone = next > 0
-                    ? $"  <color=#FFD54A>×{upgrade.milestoneMultiplier:0.##} au niv. {next}</color>"
+                    ? $"  <color=#7A4A00>×{upgrade.milestoneMultiplier:0.##} au niv. {next}</color>"
                     : "";
-                label.text = $"<b>{upgrade.displayName}</b>\n<size=75%>Niv. {lvl}{milestone}</size>\n{price}";
+                label.text = $"<size=120%><b>{MainText(p, maxed)}</b></size>\n<size=60%>Niv. {lvl}{milestone}</size>\n{price}";
             }
 
             if (boxRenderer != null)
@@ -81,6 +88,21 @@ namespace Game.Incremental
                 boxRenderer.GetPropertyBlock(_mpb);
                 _mpb.SetColor("_BaseColor", maxed ? maxedColor : canBuy ? affordableColor : tooExpensiveColor);
                 boxRenderer.SetPropertyBlock(_mpb);
+            }
+        }
+
+        /// <summary>Le gain du prochain niveau (texte "Gain Text" de l'upgrade), ou le nom s'il est vide.</summary>
+        string MainText(Progression p, bool maxed)
+        {
+            if (maxed || string.IsNullOrEmpty(upgrade.gainText)) return upgrade.displayName;
+            double gain = p.NextLevelGain(upgrade);
+            try
+            {
+                return string.Format(upgrade.gainText, NumberFormat.Format(gain), $"{gain * 100:0.#} %");
+            }
+            catch (System.FormatException)
+            {
+                return upgrade.gainText; // accolades mal écrites : on affiche le texte tel quel
             }
         }
 

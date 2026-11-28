@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: air_jump
   displayName: Saut en l'air
+  gainText: 
   description: 'Niv. 1 : double saut. Niv. 2 : triple saut'
   icon: {fileID: 0}
   effect: 16

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: shield
   displayName: Seconde chance
+  gainText: 
   description: "+1 coup absorb\xE9 par tour"
   icon: {fileID: 0}
   effect: 22

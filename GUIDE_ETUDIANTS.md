@@ -54,7 +54,8 @@ Chaque upgrade est un asset :
 | Valeur | Effet |
 |---|---|
 | `Id` | Identifiant unique utilisé par la sauvegarde. Ne le change pas après l'avoir créé. |
-| `Display Name` | Texte affiché sur la boîte |
+| `Display Name` | Nom de l'upgrade (affiché sur la boîte si `Gain Text` est vide) |
+| `Gain Text` | Texte principal de la boîte, recalculé à chaque achat. `{0}` est remplacé par ce que rapporte le **prochain** niveau, paliers compris : « +{0} score/tour » affiche +5, puis +30 juste avant un palier, puis +10 après. `{1}` donne la même valeur en %. |
 | `Effect` | Ce que fait l'upgrade (voir le tableau ci-dessous) |
 | `Value Per Level` | Valeur ajoutée à chaque niveau acheté |
 | `Milestone Every` / `Milestone Multiplier` | **Paliers** : tous les N niveaux, la valeur totale est multipliée (0 = pas de palier). Voir l'encadré ci-dessous. |

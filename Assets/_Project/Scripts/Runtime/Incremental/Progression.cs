@@ -73,6 +73,18 @@ namespace Game.Incremental
         public bool IsMaxed(UpgradeDefinition def) => def.IsMaxed(GetLevel(def));
         public bool CanBuy(UpgradeDefinition def) => def != null && !IsMaxed(def) && Score >= GetCost(def);
 
+        /// <summary>
+        /// Ce que rapporte le prochain niveau (paliers compris). Pour Score/tour, le gain réel en score par tour
+        /// (multiplicateur de score compris). 0 si l'upgrade est au maximum.
+        /// </summary>
+        public double NextLevelGain(UpgradeDefinition def)
+        {
+            if (def == null || IsMaxed(def)) return 0;
+            int lvl = GetLevel(def);
+            double gain = def.ValueAtLevel(lvl + 1) - def.ValueAtLevel(lvl);
+            return def.effect == UpgradeEffect.ScorePerLap ? gain * ScoreMultiplier : gain;
+        }
+
         public bool TryBuy(UpgradeDefinition def)
         {
             if (!CanBuy(def)) return false;
