@@ -3,6 +3,8 @@
 Ce projet est un **template** : tu peux changer les réglages, les visuels et le niveau sans écrire de code.
 Le menu **Tools → Game** de Unity t'amène directement aux bons fichiers.
 
+> Débutant ? Lis d'abord [GUIDE_UNITY.md](GUIDE_UNITY.md) (l'interface, le mode Play, les prefabs) et [GUIDE_GIT.md](GUIDE_GIT.md) (travailler en équipe sans perdre son travail).
+
 > Unity 6000.6.11f1. Ouvre la scène `Assets/_Project/Scenes/Main`, puis clique sur **▶ Play**.
 > Contrôles : Q/D ou ←/→ pour bouger, **Espace** pour sauter, **Maj** (ou X) pour le dash s'il est débloqué. Z/S ou ↑/↓ orientent le dash 8 directions. **F9** efface la sauvegarde.
 > Manette : stick gauche, A pour sauter, X ou gâchette droite pour le dash.
