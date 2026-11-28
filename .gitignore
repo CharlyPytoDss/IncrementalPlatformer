@@ -48,3 +48,6 @@ sysinfo.txt
 # Burst / Addressables
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 **/*_BurstDebugInformation_DoNotShip/
+
+# Notes locales de l'IA (enseignant), non publiées
+CLAUDE.local.md
