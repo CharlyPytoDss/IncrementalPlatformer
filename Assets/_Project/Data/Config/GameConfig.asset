@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: Game.Runtime::Game.Core.GameConfig
   baseScorePerLap: 10
-  baseCloneMultiplier: 0.1
+  baseCloneMultiplier: 0.2
   streakStepPerLap: 0.05
   coinScoreBonus: 0.2
   championCloneMultiplier: 1

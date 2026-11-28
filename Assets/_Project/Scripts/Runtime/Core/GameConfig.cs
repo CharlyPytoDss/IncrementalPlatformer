@@ -16,7 +16,7 @@ namespace Game.Core
         [Min(0f)] public double baseScorePerLap = 10;
 
         [Tooltip("Part du score par tour gagnée par un clone à chaque tour qu'il termine (0.1 = 10 %).")]
-        [Min(0f)] public double baseCloneMultiplier = 0.1;
+        [Min(0f)] public double baseCloneMultiplier = 0.2;
 
         [Header("Réglages des upgrades")]
         [Tooltip("Upgrade 'Série' : bonus ajouté par tour sans mort d'affilée (0.05 = +5 % par tour), jusqu'au plafond acheté.")]

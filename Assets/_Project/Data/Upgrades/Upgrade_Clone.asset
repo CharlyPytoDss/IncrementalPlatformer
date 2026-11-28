@@ -18,6 +18,6 @@ MonoBehaviour:
   icon: {fileID: 0}
   effect: 1
   valuePerLevel: 1
-  baseCost: 60
-  costGrowth: 2
+  baseCost: 50
+  costGrowth: 1.5
   maxLevel: 0

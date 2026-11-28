@@ -532,7 +532,7 @@ namespace Game.Editor
             return new List<UpgradeDefinition>
             {
                 // Économie
-                Upgrade("Upgrade_ScorePerLap", "score_per_lap", "Score/tour", "+5 score à chaque tour", UpgradeEffect.ScorePerLap, 5f, 20, 1.55, 0),
+                Upgrade("Upgrade_ScorePerLap", "score_per_lap", "+5 Score/tour", "+5 score à chaque tour. Le total double tous les 5 niveaux", UpgradeEffect.ScorePerLap, 5f, 15, 1.4, 0, milestoneEvery: 5),
                 Upgrade("Upgrade_ScoreMultiplier", "score_multiplier", "Score ×", "+10 % de score par tour", UpgradeEffect.ScoreMultiplier, 0.1f, 100, 1.8, 0),
                 Upgrade("Upgrade_PerfectLap", "perfect_lap", "Tour parfait", "+10 % pour un tour sans mort", UpgradeEffect.PerfectLapBonus, 0.1f, 75, 1.9, 5),
                 Upgrade("Upgrade_RecordBonus", "record_bonus", "Prime de record", "Record battu : +1× le score par tour", UpgradeEffect.RecordBonus, 1f, 90, 2.0, 5),
@@ -542,7 +542,7 @@ namespace Game.Editor
                 Upgrade("Upgrade_Coins", "coins", "Pièces bonus", "+1 pièce sur la boucle (+20 % du tour)", UpgradeEffect.Coins, 1f, 50, 2.0, 5),
                 Upgrade("Upgrade_Magnet", "magnet", "Aimant", "Attire les pièces (de près, puis de loin)", UpgradeEffect.MagnetRange, 2.5f, 150, 2.5, 2),
                 // Clones
-                Upgrade("Upgrade_Clone", "clone", "+1 Clone", "Un fantôme rejoue ton meilleur tour", UpgradeEffect.AddClone, 1f, 60, 2.0, 0),
+                Upgrade("Upgrade_Clone", "clone", "+1 Clone", "Un fantôme rejoue ton meilleur tour", UpgradeEffect.AddClone, 1f, 50, 1.5, 0),
                 Upgrade("Upgrade_CloneMultiplier", "clone_multiplier", "Clones ×", "+0.05× du score par tour pour chaque clone", UpgradeEffect.CloneMultiplier, 0.05f, 120, 1.8, 0),
                 Upgrade("Upgrade_CloneSpeed", "clone_speed", "Clones rapides", "Les clones rejouent +10 % plus vite", UpgradeEffect.CloneSpeed, 0.1f, 150, 2.0, 5),
                 Upgrade("Upgrade_ChampionClone", "champion_clone", "Clone champion", "Un clone doré qui rapporte 100 % du score par tour", UpgradeEffect.ChampionClone, 1f, 500, 1, 1),
@@ -580,7 +580,7 @@ namespace Game.Editor
         }
 
         static UpgradeDefinition Upgrade(string file, string id, string name, string desc, UpgradeEffect effect,
-            float value, double cost, double growth, int max)
+            float value, double cost, double growth, int max, int milestoneEvery = 0, float milestoneMultiplier = 2f)
         {
             return GetOrCreateAsset<UpgradeDefinition>($"{UpgradesDir}/{file}.asset", def =>
             {
@@ -593,6 +593,8 @@ namespace Game.Editor
                 def.baseCost = cost;
                 def.costGrowth = growth;
                 def.maxLevel = max;
+                def.milestoneEvery = milestoneEvery;
+                def.milestoneMultiplier = milestoneMultiplier;
             });
         }
 

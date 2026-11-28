@@ -29,7 +29,7 @@ Tous ces réglages sont dans des **assets**, des fichiers dans `Assets/_Project/
 | Valeur | Effet |
 |---|---|
 | `Base Score Per Lap` | Score gagné par tour, avant les upgrades (10 par défaut) |
-| `Base Clone Multiplier` | Part du score par tour gagnée par un clone à chaque tour qu'il termine (0.1 = 10 %) |
+| `Base Clone Multiplier` | Part du score par tour gagnée par un clone à chaque tour qu'il termine (0.2 = 20 %) |
 | `Streak Step Per Lap` | Upgrade Série : bonus ajouté par tour sans mort d'affilée (0.05 = +5 %) |
 | `Coin Score Bonus` | Upgrade Pièces : bonus du tour pour chaque pièce ramassée (0.2 = +20 %) |
 | `Champion Clone Multiplier` | Upgrade Clone champion : part du score par tour qu'il rapporte (1 = 100 %) |
@@ -57,6 +57,7 @@ Chaque upgrade est un asset :
 | `Display Name` | Texte affiché sur la boîte |
 | `Effect` | Ce que fait l'upgrade (voir le tableau ci-dessous) |
 | `Value Per Level` | Valeur ajoutée à chaque niveau acheté |
+| `Milestone Every` / `Milestone Multiplier` | **Paliers** : tous les N niveaux, la valeur totale est multipliée (0 = pas de palier). Voir l'encadré ci-dessous. |
 | `Base Cost` / `Cost Growth` | Prix du niveau n = `Base Cost × Cost Growth^n`, arrondi, puis réduit par « Négociateur » |
 | `Max Level` | Nombre d'achats maximum (0 = illimité) |
 
@@ -64,7 +65,7 @@ Chaque upgrade est un asset :
 
 | Upgrade | Effect | Limite | Ce que donne chaque niveau |
 |---|---|---|---|
-| Score/tour | `ScorePerLap` | ∞ | +5 score par tour |
+| Score/tour | `ScorePerLap` | ∞ | +5 score par tour, et le total **double tous les 5 niveaux** (niv. 4 : +20, niv. 5 : +50, niv. 10 : +200) |
 | Score × | `ScoreMultiplier` | ∞ | +10 % de score par tour |
 | Tour parfait | `PerfectLapBonus` | 5 | +10 % pour un tour sans mort (jusqu'à +50 %) |
 | Prime de record | `RecordBonus` | 5 | Battre son record rapporte +1× le score par tour (jusqu'à 5×) |
@@ -74,7 +75,7 @@ Chaque upgrade est un asset :
 | Pièces bonus | `Coins` | 5 | +1 pièce sur la boucle. Chaque pièce ramassée donne +20 % au tour. |
 | Aimant | `MagnetRange` | 2 | Attire les pièces dans un rayon de 2.5, puis de 5 |
 | +1 Clone | `AddClone` | ∞ | +1 clone |
-| Clones × | `CloneMultiplier` | ∞ | +0.05× du score par tour pour chaque clone |
+| Clones × | `CloneMultiplier` | ∞ | +0.05× du score par tour pour chaque clone (base 0.2×) |
 | Clones rapides | `CloneSpeed` | 5 | Les clones rejouent 10 % plus vite (jusqu'à +50 %) |
 | Clone champion | `ChampionClone` | 1 | Un clone doré qui rapporte 100 % du score par tour |
 | Wall jump | `UnlockWallJump` | 1 | Saut depuis un mur |
@@ -89,6 +90,18 @@ Chaque upgrade est un asset :
 | Seconde chance | `Shield` | 5 | +1 coup absorbé par tour. Le tour reste « sans mort » et peut donc devenir un record. La chute dans le vide tue quand même. |
 | Respawn rapide | `FastRespawn` | 2 | Niveau 1 : réapparition 2× plus rapide. Niveau 2 : instantanée. |
 | Porte de raccourci | `Unlock` | 1 | Ouvre les portes `Door_Shortcut` du niveau |
+
+> 📈 **Équilibrer un upgrade (prix et paliers).** Le prix monte à chaque achat (×`Cost Growth`), mais un bonus fixe comme « +5 » ne grandit pas. Sans palier, ce bonus devient vite ridicule : à 2 700 de prix, +5 ne rapporte plus que quelques %.
+> Les jeux incrémentaux classiques règlent ça de la même façon :
+> - **un prix qui monte doucement** : `Cost Growth` entre 1.07 et 1.5 pour un upgrade illimité ;
+> - **des paliers** qui multiplient le bonus : ×2 à certains seuils, comme dans AdVenture Capitalist, Cookie Clicker ou Clicker Heroes.
+>
+> Réglages fournis :
+> - **Score/tour** : prix 15 × 1.4^n, ×2 tous les 5 niveaux. On achète souvent, et chaque palier fait doubler le revenu.
+> - **+1 Clone** : prix 50 × 1.5^n, sans palier.
+>
+> ⚠️ Ne mets pas de palier sur un effet qui compte quelque chose (clones, sauts, pièces) : le palier doublerait aussi ce nombre.
+> Repère simple : le prochain achat doit coûter **quelques tours à quelques dizaines de tours** de revenu. Au-delà, le joueur décroche. La boîte affiche le prochain palier (par exemple « ×2 au niv. 10 »).
 
 **Créer un nouvel upgrade (avec un effet existant) :**
 1. Clic droit dans `Data/Upgrades`, puis **Create → Game → Upgrade**. Tu peux aussi dupliquer un upgrade existant avec Ctrl+D.

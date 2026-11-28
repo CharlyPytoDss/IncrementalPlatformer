@@ -14,10 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: score_per_lap
   displayName: +5 Score/tour
-  description: "+5 score \xE0 chaque tour"
+  description: "+5 score \xE0 chaque tour. Le total double tous les 5 niveaux"
   icon: {fileID: 0}
   effect: 0
   valuePerLevel: 5
-  baseCost: 20
-  costGrowth: 1.55
+  milestoneEvery: 5
+  milestoneMultiplier: 2
+  baseCost: 15
+  costGrowth: 1.4
   maxLevel: 0

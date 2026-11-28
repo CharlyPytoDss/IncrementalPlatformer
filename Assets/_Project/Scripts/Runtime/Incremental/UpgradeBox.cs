@@ -7,7 +7,7 @@ namespace Game.Incremental
 {
     /// <summary>
     /// Boîte de la boutique, frappée par en dessous pour acheter un upgrade.
-    /// Affiche le nom, le niveau et le prix ; rebondit si l'achat réussit, tremble sinon.
+    /// Affiche le nom, le niveau, le prochain palier et le prix ; rebondit si l'achat réussit, tremble sinon.
     /// </summary>
     public class UpgradeBox : MonoBehaviour, IHeadBumpable
     {
@@ -68,7 +68,11 @@ namespace Game.Incremental
             {
                 string lvl = upgrade.maxLevel > 0 ? $"{level}/{upgrade.maxLevel}" : level.ToString();
                 string price = maxed ? "MAX" : NumberFormat.Format(p.GetCost(upgrade));
-                label.text = $"<b>{upgrade.displayName}</b>\n<size=75%>Niv. {lvl}</size>\n{price}";
+                int next = maxed ? -1 : upgrade.NextMilestoneLevel(level);
+                string milestone = next > 0
+                    ? $"  <color=#FFD54A>×{upgrade.milestoneMultiplier:0.##} au niv. {next}</color>"
+                    : "";
+                label.text = $"<b>{upgrade.displayName}</b>\n<size=75%>Niv. {lvl}{milestone}</size>\n{price}";
             }
 
             if (boxRenderer != null)

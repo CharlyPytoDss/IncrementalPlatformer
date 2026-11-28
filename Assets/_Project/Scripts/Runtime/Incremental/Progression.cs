@@ -9,7 +9,7 @@ namespace Game.Incremental
     /// Toute la logique "incrémentale", sans dépendance à la scène (testable en EditMode) :
     /// score, niveaux d'upgrades, valeurs calculées, meilleur tour, série, revenu hors ligne.
     ///
-    /// Formules :
+    /// Formules (valeur d'un upgrade = Value Per Level × niveau × paliers, voir UpgradeDefinition) :
     ///   ScorePerLap      = (base + Σ ScorePerLap) × (1 + Σ ScoreMultiplier)
     ///   Score d'un tour  = ScorePerLap × (1 + bonus parfait + bonus série + pièces × bonus pièce)
     ///                      + (nouveau record ? RecordBonus × ScorePerLap : 0)
@@ -95,8 +95,7 @@ namespace Game.Incremental
             double total = 0;
             foreach (var u in _upgrades)
                 if (u.effect == effect)
-                    // Arrondi : 0.1f vaut 0.10000000149 en double ; on retrouve la valeur saisie dans l'Inspector.
-                    total += Math.Round((double)u.valuePerLevel, 6) * GetLevel(u);
+                    total += u.ValueAtLevel(GetLevel(u));
             return total;
         }
 
