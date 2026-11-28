@@ -27,12 +27,25 @@ namespace Game.Editor
     /// - La SCÈNE, elle, est entièrement recréée. Après la première génération, on modifie le niveau
     ///   directement dans la scène ; ne relancer la génération que pour repartir de l'exemple.
     ///
-    /// Plan du niveau (unités Unity, Y = hauteur des pieds), boucle compacte :
+    /// Plan (unités Unity, Y = hauteur des pieds). Deux niveaux superposés, chacun avec sa boucle et sa boutique.
+    /// Pensé pour le tactile : plateformes d'au moins 1.8 de large, sauts sans précision au pixel.
+    ///
+    /// NIVEAU 1 (boucle 0, y = 0 → 8) :
     ///   - Bas (y=0) : départ x=3 → shaft wall-jump (x 5-8) → piques → fosse de piques → tour x 26-34
     ///   - Tour : plateformes alternées gauche/droite, +2 par étage, jusqu'au niveau haut (y=8)
     ///   - Haut (y=8) : retour vers la gauche avec trous et piques, puis chute dans le puits x -3..1 = ARRIVÉE
-    ///   - Boutique : x -18..-3 sous un plafond bas (on ne peut pas monter sur les boîtes).
-    /// Cibles : ~14 s pour un tour parfait au saut seul (~30 s en moyenne), ~3 s avec le wall jump.
+    ///   - Boutique 1 : x -15..-3 sous un plafond bas (on ne peut pas monter sur les boîtes).
+    ///   Cibles : ~14 s pour un tour parfait au saut seul (~30 s en moyenne), ~3 s avec le wall jump.
+    ///
+    /// ACCÈS AU NIVEAU 2 : puits x -18..-15.5 à gauche de la boutique 1, de y=0 à y=16, entre deux murs :
+    ///   on ne peut le monter qu'en wall jump. On redescend en se laissant tomber.
+    ///
+    /// NIVEAU 2 (boucle 1, sol y = 16, chemin du haut y = 25), score ×5 (GameConfig > Loops) :
+    ///   - Boutique 2 : x -15.5..-3 (Dash, +1 Clone niv. 2, Score ×, Clones ×).
+    ///   - Bas : départ x=3 → cheminée de wall jump (x 9..11) → corniche y=20 → fosse x 16..24.5
+    ///     (marches pour passer sans dash, ou un dash par-dessus) → corniche y=19 → cheminée x 31.5..34 jusqu'à y=25
+    ///   - Haut (y=25) : retour vers la gauche (piques, trou), puis chute dans le puits x -3..1 = ARRIVÉE.
+    ///   Cibles : ~15 s pour un tour parfait (~30 s en moyenne), un peu moins avec le dash.
     /// </summary>
     public static class LevelBuilder
     {
@@ -56,6 +69,10 @@ namespace Game.Editor
 
         /// <summary>Upgrades vendus dans la boutique du niveau 1 (les autres seront vendus ailleurs).</summary>
         static readonly string[] Level1ShopIds = { "score_per_lap", "clone", "wall_jump" };
+        static readonly string[] Level2ShopIds = { "dash", "clone_lvl2", "score_multiplier", "clone_multiplier" };
+
+        /// <summary>Hauteur du sol du niveau 2.</summary>
+        const float F = 16f;
 
         static Material _ground, _platform, _wall, _hazard, _box, _pole, _flag, _gateStart, _gateFinish;
         static Sprite _whiteSprite, _characterSprite;
@@ -86,7 +103,8 @@ namespace Game.Editor
 
             BuildLighting();
             BuildGeometry();
-            int boxes = BuildShop(upgrades.FindAll(u => Array.IndexOf(Level1ShopIds, u.id) >= 0));
+            int boxes = BuildShop("Shop_Niveau1", ShopItems(upgrades, Level1ShopIds), -9f, 3.6f)
+                        + BuildShop("Shop_Niveau2", ShopItems(upgrades, Level2ShopIds), -9.25f, F + 3.6f);
             BuildBackground();
             BuildCoins();
 
@@ -128,34 +146,44 @@ namespace Game.Editor
         static void BuildGeometry()
         {
             var world = new GameObject("World").transform;
-            var solid = Group("Solid", world);
-            var hazards = Group("Hazards", world);
-            var markers = Group("Gates & Checkpoints", world);
+            BuildLevel1(Group("Niveau 1", world));
+            BuildLevel2(Group("Niveau 2", world));
+        }
 
-            // Sol, murs extérieurs
+        static void BuildLevel1(Transform level)
+        {
+            var solid = Group("Solid", level);
+            var hazards = Group("Hazards", level);
+            var markers = Group("Gates & Checkpoints", level);
+
+            // Sol, murs extérieurs (assez hauts pour les deux niveaux)
             Block(_blockGround, "Ground", solid, -18, 34, -1, 0);
-            Block(_blockWall, "Wall_Left", solid, -19, -18, -1, 14);
-            Block(_blockWall, "Wall_Right", solid, 34, 35, -1, 14);
+            Block(_blockWall, "Wall_Left", solid, -19, -18, -1, 31);
+            Block(_blockWall, "Wall_Right", solid, 34, 35, -1, 31);
 
             // Boutique : boîtes de 4.2 de haut, plafond à 5.3 → 1.1 d'espace, moins que la taille du joueur.
-            Block(_blockWall, "Shop_Ceiling", solid, -18, -3, 5.3f, 8);
+            Block(_blockWall, "Shop_Ceiling", solid, -15, -3, 5.3f, 8);
+
+            // Puits vers le niveau 2 (x -18..-15.5) : monté uniquement en wall jump entre le mur de gauche et ce mur.
+            // Bas du mur à 2 : on passe dessous en marchant depuis la boutique.
+            Block(_blockWall, "Shaft_Niveau2_Wall", solid, -15.5f, -15, 2.0f, F - 0.5f);
 
             // Shaft du wall jump juste après le départ (raccourci ~3 s). Murs suspendus sous les bords du
             // trou x 5..8 ; bas à 3.0 : on passe dessous en marchant, un saut suffit pour s'y accrocher.
             Block(_blockWall, "Shaft_Wall_L", solid, 4.5f, 5, 3.0f, 7.5f);
             Block(_blockWall, "Shaft_Wall_R", solid, 8, 8.5f, 3.0f, 7.5f);
 
-            // Parcours bas
+            // Parcours bas. Fosse : plateformes larges (1.8) et écarts de 1.3, faciles au doigt.
             Spikes("Spikes_A", hazards, 11f, 12.5f, 0f);
             Spikes("Spikes_Pit", hazards, 14.5f, 22f, 0f);
-            Block(_blockPlatform, "Pit_Platform_1", solid, 16.1f, 17.3f, 1.0f, 1.4f);
-            Block(_blockPlatform, "Pit_Platform_2", solid, 19.1f, 20.3f, 1.0f, 1.4f);
+            Block(_blockPlatform, "Pit_Platform_1", solid, 15.8f, 17.6f, 1.0f, 1.4f);
+            Block(_blockPlatform, "Pit_Platform_2", solid, 18.9f, 20.7f, 1.0f, 1.4f);
 
-            // Tour : écart horizontal de 2.5 entre les colonnes, pour monter au-dessus de la
+            // Tour : écart horizontal d'au moins 2 entre les colonnes, pour monter au-dessus de la
             // plateforme suivante avant de l'atteindre (sinon la tête cogne dessous).
             Block(_blockPlatform, "Tower_R1", solid, 31, 34, 1.6f, 2.0f);
             Block(_blockPlatform, "Tower_L1", solid, 26.5f, 28.5f, 3.6f, 4.0f);
-            Block(_blockPlatform, "Tower_R2", solid, 31, 34, 5.6f, 6.0f);
+            Block(_blockPlatform, "Tower_R2", solid, 30.5f, 34, 5.6f, 6.0f);
 
             // Niveau haut (y = 8), parcouru vers la gauche.
             // Trous : x 17..20 (au-dessus de la fosse), x 5..8 (shaft), x -3..1 (puits → ARRIVÉE)
@@ -166,23 +194,89 @@ namespace Game.Editor
 
             // Départ / arrivée / checkpoints. L'arrivée est hors d'atteinte depuis le sol :
             // on ne la traverse qu'en tombant du niveau haut.
-            Place(_gateStartPrefab, markers, new Vector3(3f, 0f, 0f)).name = "Gate_Start";
-            Place(_gateFinishPrefab, markers, new Vector3(-1f, 6.6f, 0f)).name = "Gate_Finish";
+            Gate(_gateStartPrefab, markers, new Vector3(3f, 0f, 0f), "Gate_Start", 0);
+            Gate(_gateFinishPrefab, markers, new Vector3(-1f, 6.6f, 0f), "Gate_Finish", 0);
 
             Place(_checkpoint, markers, new Vector3(13.5f, 0.05f, 0f)).name = "Checkpoint_1";
             Place(_checkpoint, markers, new Vector3(23.5f, 0.05f, 0f)).name = "Checkpoint_2";
             Place(_checkpoint, markers, new Vector3(24f, 8.05f, 0f)).name = "Checkpoint_3";
             Place(_checkpoint, markers, new Vector3(15.5f, 8.05f, 0f)).name = "Checkpoint_4";
+            // En bas du puits du niveau 2 : quand on redescend, on réapparaît au niveau 1 (et plus en haut).
+            Place(_checkpoint, markers, new Vector3(-16.75f, 0.05f, 0f)).name = "Checkpoint_Puits";
 
             // Textes d'aide (modifiables directement dans la scène)
-            var labels = Group("Labels", world);
-            Label3D("Label_Shop", labels, "BOUTIQUE\n<size=50%>Saute sous une boîte pour acheter</size>", new Vector3(-10.5f, 6.65f, -2.1f), 4f, 1.6f);
+            var labels = Group("Labels", level);
+            Label3D("Label_Shop", labels, "BOUTIQUE\n<size=50%>Saute sous une boîte pour acheter</size>", new Vector3(-9f, 6.65f, -2.1f), 4f, 1.6f);
             Label3D("Label_Start", labels, "DÉPART →", new Vector3(2.4f, 5.6f, -2.1f), 2.5f, 0.8f);
             Label3D("Label_Finish", labels, "ARRIVÉE ↓", new Vector3(-1f, 9.3f, -2.1f), 3f, 0.9f);
             Label3D("Label_Shaft", labels, "<size=70%>Wall jump ?</size>", new Vector3(6.5f, 2.6f, -2.1f), 2f, 0.6f);
+            Label3D("Label_ToLevel2", labels, "<size=70%>Niveau 2 ↑\n(wall jump)</size>", new Vector3(-16.75f, 4f, -2.1f), 2f, 1f);
             Label3D("Label_Controls", labels,
-                "<size=60%>Q/D ou ←/→ : bouger   Espace : sauter (maintenir = plus haut)\nSe plaquer contre un mur : glisser   F9 : effacer la sauvegarde</size>",
-                new Vector3(-10.5f, 1.2f, -2.1f), 4.5f, 1.2f);
+                "<size=60%>Q/D ou ←/→ : bouger   Espace : sauter (maintenir = plus haut)\nSe plaquer contre un mur : glisser   Échap : pause</size>",
+                new Vector3(-9f, 1.2f, -2.1f), 4.5f, 1.2f);
+        }
+
+        static void BuildLevel2(Transform level)
+        {
+            var solid = Group("Solid", level);
+            var hazards = Group("Hazards", level);
+            var markers = Group("Gates & Checkpoints", level);
+            const float U = F + 9f; // chemin du haut (y = 25)
+
+            // Sol du niveau 2 (sert aussi de plafond au niveau 1). Le trou x -18..-15.5 est le puits d'accès.
+            Block(_blockGround, "N2_Ground", solid, -15.5f, 34, F - 0.5f, F);
+
+            // Boutique 2 (même principe que la boutique 1)
+            Block(_blockWall, "N2_Shop_Ceiling", solid, -15.5f, -3, F + 5.3f, U);
+
+            // Cheminée de wall jump n°1 : mur suspendu (x 8.5..9) + bloc plein (x 11..16, haut à y=20).
+            // On passe sous le mur suspendu en marchant, puis on rebondit entre les deux faces (écart de 2).
+            Block(_blockWall, "N2_Climb_Hang", solid, 8.5f, 9, F + 2.2f, F + 6.5f);
+            Block(_blockGround, "N2_Climb_Block", solid, 11, 16, F, F + 4);
+
+            // Fosse : sans dash, on descend sur deux marches ; avec le dash, on traverse d'un coup (8.5 de vide).
+            Spikes("N2_Spikes_Pit", hazards, 16f, 24.5f, F);
+            Block(_blockPlatform, "N2_Step_1", solid, 18f, 19.5f, F + 1.1f, F + 1.5f);
+            Block(_blockPlatform, "N2_Step_2", solid, 21.5f, 23f, F + 1.1f, F + 1.5f);
+            Block(_blockGround, "N2_Ledge_B", solid, 24.5f, 34, F, F + 3);
+
+            // Cheminée de wall jump n°2 : entre le mur de droite (x 34) et un mur suspendu (x 31..31.5),
+            // jusqu'au chemin du haut. On passe sous le mur suspendu en marchant depuis la corniche.
+            Block(_blockWall, "N2_Chimney_Hang", solid, 31f, 31.5f, F + 5, U);
+
+            // Chemin du haut (y = 25), parcouru vers la gauche. Trou x 17..20.5 (retombe dans la fosse).
+            Block(_blockGround, "N2_Upper_2", solid, 20.5f, 31.5f, U - 0.5f, U);
+            Spikes("N2_Spikes_Upper_A", hazards, 25f, 26.5f, U);
+            Block(_blockGround, "N2_Upper_1", solid, 1, 17, U - 0.5f, U);
+            Spikes("N2_Spikes_Upper_B", hazards, 10f, 11.5f, U);
+
+            // Départ / arrivée (boucle 1) et checkpoints
+            Gate(_gateStartPrefab, markers, new Vector3(3f, F, 0f), "N2_Gate_Start", 1);
+            Gate(_gateFinishPrefab, markers, new Vector3(-1f, U - 1.4f, 0f), "N2_Gate_Finish", 1);
+
+            Place(_checkpoint, markers, new Vector3(-14f, F + 0.05f, 0f)).name = "N2_Checkpoint_Arrivee";
+            Place(_checkpoint, markers, new Vector3(13.5f, F + 4.05f, 0f)).name = "N2_Checkpoint_1";
+            Place(_checkpoint, markers, new Vector3(27f, F + 3.05f, 0f)).name = "N2_Checkpoint_2";
+            Place(_checkpoint, markers, new Vector3(15f, U + 0.05f, 0f)).name = "N2_Checkpoint_3";
+
+            var labels = Group("Labels", level);
+            Label3D("N2_Label_Shop", labels, "BOUTIQUE NIVEAU 2\n<size=50%>Le dash est ici</size>", new Vector3(-9.25f, F + 7.15f, -2.1f), 4f, 1.6f);
+            Label3D("N2_Label_Start", labels, "DÉPART →\n<size=60%>Niveau 2 : score ×5</size>", new Vector3(2.4f, F + 5.6f, -2.1f), 2.5f, 1.2f);
+            Label3D("N2_Label_Finish", labels, "ARRIVÉE ↓", new Vector3(-1f, U + 1.3f, -2.1f), 3f, 0.9f);
+            Label3D("N2_Label_Climb", labels, "<size=70%>Wall jump ↑</size>", new Vector3(10f, F + 1.6f, -2.1f), 2f, 0.6f);
+            Label3D("N2_Label_Dash", labels, "<size=70%>Dash ?</size>", new Vector3(20.25f, F + 5.5f, -2.1f), 2f, 0.6f);
+        }
+
+        /// <summary>Place une ligne de départ ou d'arrivée et règle sa boucle (0 = niveau 1, 1 = niveau 2).</summary>
+        static void Gate(GameObject prefab, Transform parent, Vector3 position, string name, int loop)
+        {
+            var go = Place(prefab, parent, position);
+            go.name = name;
+            var gate = go.GetComponent<LapGate>();
+            if (gate == null) return;
+            gate.loop = loop;
+            EditorUtility.SetDirty(gate);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(gate);
         }
 
         /// <summary>
@@ -211,14 +305,26 @@ namespace Game.Editor
             }
         }
 
-        static int BuildShop(List<UpgradeDefinition> upgrades)
+        /// <summary>Les upgrades d'une boutique, dans l'ordre de la liste d'identifiants.</summary>
+        static List<UpgradeDefinition> ShopItems(List<UpgradeDefinition> all, string[] ids)
         {
-            var shop = new GameObject("Shop").transform;
-            const float spacing = 3f; // boîtes centrées dans la boutique (x -18..-3)
-            float x = -10.5f - spacing * (upgrades.Count - 1) * 0.5f;
+            var list = new List<UpgradeDefinition>();
+            foreach (var id in ids)
+            {
+                var u = all.Find(x => x.id == id);
+                if (u != null) list.Add(u);
+            }
+            return list;
+        }
+
+        static int BuildShop(string name, List<UpgradeDefinition> upgrades, float centerX, float y)
+        {
+            var shop = new GameObject(name).transform;
+            const float spacing = 3f; // boîtes centrées dans la boutique
+            float x = centerX - spacing * (upgrades.Count - 1) * 0.5f;
             foreach (var up in upgrades)
             {
-                var box = Place(_upgradeBox, shop, new Vector3(x, 3.6f, 0f));
+                var box = Place(_upgradeBox, shop, new Vector3(x, y, 0f));
                 box.name = $"Box_{up.name}";
                 var comp = box.GetComponent<UpgradeBox>();
                 comp.Upgrade = up;
@@ -535,7 +641,7 @@ namespace Game.Editor
             {
                 // Économie
                 Upgrade("Upgrade_ScorePerLap", "score_per_lap", "+5 Score/tour", "+5 score à chaque tour. Le total double tous les 5 niveaux", UpgradeEffect.ScorePerLap, 5f, 15, 1.4, 0, milestoneEvery: 5, gainText: "+{0} score/tour"),
-                Upgrade("Upgrade_ScoreMultiplier", "score_multiplier", "Score ×", "+10 % de score par tour", UpgradeEffect.ScoreMultiplier, 0.1f, 100, 1.8, 0),
+                Upgrade("Upgrade_ScoreMultiplier", "score_multiplier", "Score ×", "+10 % de score par tour. Le total double tous les 10 niveaux", UpgradeEffect.ScoreMultiplier, 0.1f, 200, 1.35, 0, milestoneEvery: 10, gainText: "+{1} de score"),
                 Upgrade("Upgrade_PerfectLap", "perfect_lap", "Tour parfait", "+10 % pour un tour sans mort", UpgradeEffect.PerfectLapBonus, 0.1f, 75, 1.9, 5),
                 Upgrade("Upgrade_RecordBonus", "record_bonus", "Prime de record", "Record battu : +1× le score par tour", UpgradeEffect.RecordBonus, 1f, 90, 2.0, 5),
                 Upgrade("Upgrade_Streak", "streak", "Série", "+5 % par tour sans mort d'affilée (max +10 % par niveau)", UpgradeEffect.StreakBonus, 0.1f, 120, 1.9, 5),
@@ -544,13 +650,14 @@ namespace Game.Editor
                 Upgrade("Upgrade_Coins", "coins", "Pièces bonus", "+1 pièce sur la boucle (+20 % du tour)", UpgradeEffect.Coins, 1f, 50, 2.0, 5),
                 Upgrade("Upgrade_Magnet", "magnet", "Aimant", "Attire les pièces (de près, puis de loin)", UpgradeEffect.MagnetRange, 2.5f, 150, 2.5, 2),
                 // Clones
-                Upgrade("Upgrade_Clone", "clone", "+1 Clone", "Un fantôme rejoue ton meilleur tour", UpgradeEffect.AddClone, 1f, 50, 1.5, 0, gainText: "+{0} clone"),
-                Upgrade("Upgrade_CloneMultiplier", "clone_multiplier", "Clones ×", "+0.05× du score par tour pour chaque clone", UpgradeEffect.CloneMultiplier, 0.05f, 120, 1.8, 0),
+                Upgrade("Upgrade_Clone", "clone", "+1 Clone", "Un fantôme rejoue ton meilleur tour du niveau 1", UpgradeEffect.AddClone, 1f, 50, 1.5, 0, gainText: "+{0} clone"),
+                Upgrade("Upgrade_Clone2", "clone_lvl2", "+1 Clone niv. 2", "Un fantôme rejoue ton meilleur tour du niveau 2", UpgradeEffect.AddClone, 1f, 300, 1.5, 0, gainText: "+{0} clone niv. 2", loop: 1),
+                Upgrade("Upgrade_CloneMultiplier", "clone_multiplier", "Clones ×", "+0.05× du score par tour pour chaque clone. Le total double tous les 10 niveaux", UpgradeEffect.CloneMultiplier, 0.05f, 300, 1.4, 0, milestoneEvery: 10, gainText: "+{0}× par clone"),
                 Upgrade("Upgrade_CloneSpeed", "clone_speed", "Clones rapides", "Les clones rejouent +10 % plus vite", UpgradeEffect.CloneSpeed, 0.1f, 150, 2.0, 5),
                 Upgrade("Upgrade_ChampionClone", "champion_clone", "Clone champion", "Un clone doré qui rapporte 100 % du score par tour", UpgradeEffect.ChampionClone, 1f, 500, 1, 1),
                 // Mouvement
                 Upgrade("Upgrade_WallJump", "wall_jump", "Wall jump", "Saute depuis un mur", UpgradeEffect.UnlockWallJump, 1f, 80, 1, 1),
-                Upgrade("Upgrade_Dash", "dash", "Dash", "Dash horizontal (Maj / X)", UpgradeEffect.UnlockDash, 1f, 150, 1, 1),
+                Upgrade("Upgrade_Dash", "dash", "Dash", "Dash horizontal (Maj / X, ou bouton DASH)", UpgradeEffect.UnlockDash, 1f, 500, 1, 1),
                 Upgrade("Upgrade_MoveSpeed", "move_speed", "Vitesse", "+0.5 vitesse de course", UpgradeEffect.MoveSpeed, 0.5f, 30, 1.6, 5),
                 Upgrade("Upgrade_AirJump", "air_jump", "Saut en l'air", "Niv. 1 : double saut. Niv. 2 : triple saut", UpgradeEffect.AirJump, 1f, 200, 3.0, 2),
                 Upgrade("Upgrade_ExtraDash", "extra_dash", "Dash +1", "+1 dash avant de toucher le sol", UpgradeEffect.ExtraDash, 1f, 250, 3.0, 2),
@@ -582,7 +689,7 @@ namespace Game.Editor
         }
 
         static UpgradeDefinition Upgrade(string file, string id, string name, string desc, UpgradeEffect effect,
-            float value, double cost, double growth, int max, int milestoneEvery = 0, float milestoneMultiplier = 2f, string gainText = "")
+            float value, double cost, double growth, int max, int milestoneEvery = 0, float milestoneMultiplier = 2f, string gainText = "", int loop = 0)
         {
             return GetOrCreateAsset<UpgradeDefinition>($"{UpgradesDir}/{file}.asset", def =>
             {
@@ -598,6 +705,7 @@ namespace Game.Editor
                 def.milestoneEvery = milestoneEvery;
                 def.milestoneMultiplier = milestoneMultiplier;
                 def.gainText = gainText;
+                def.loop = loop;
             });
         }
 

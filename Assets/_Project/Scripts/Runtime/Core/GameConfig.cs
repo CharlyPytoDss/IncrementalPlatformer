@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Incremental;
 using UnityEngine;
@@ -8,6 +9,16 @@ namespace Game.Core
     /// Réglages de game design de l'économie, dans un asset modifiable :
     /// Assets/_Project/Data/Config/GameConfig.asset (menu Tools > Game > Config du jeu).
     /// </summary>
+    /// <summary>Réglages d'une boucle (un niveau).</summary>
+    [Serializable]
+    public class LoopConfig
+    {
+        [Tooltip("Nom affiché (HUD).")]
+        public string name = "Niveau";
+        [Tooltip("Multiplicateur du score d'un tour de cette boucle, pour le joueur et ses clones (5 = un tour vaut 5 tours du niveau 1).")]
+        [Min(0f)] public double scoreMultiplier = 1;
+    }
+
     [CreateAssetMenu(menuName = "Game/Game Config", fileName = "GameConfig")]
     public class GameConfig : ScriptableObject
     {
@@ -17,6 +28,15 @@ namespace Game.Core
 
         [Tooltip("Part du score par tour gagnée par un clone à chaque tour qu'il termine (0.1 = 10 %).")]
         [Min(0f)] public double baseCloneMultiplier = 0.2;
+
+        [Header("Niveaux (boucles)")]
+        [Tooltip("Une entrée par boucle : élément 0 = niveau 1, élément 1 = niveau 2... Le numéro est celui du champ " +
+                 "« Loop » des lignes de départ et d'arrivée (LapGate) et des upgrades +1 Clone.")]
+        public List<LoopConfig> loops = new()
+        {
+            new LoopConfig { name = "Niveau 1", scoreMultiplier = 1 },
+            new LoopConfig { name = "Niveau 2", scoreMultiplier = 5 },
+        };
 
         [Header("Réglages des upgrades")]
         [Tooltip("Upgrade 'Série' : bonus ajouté par tour sans mort d'affilée (0.05 = +5 % par tour), jusqu'au plafond acheté.")]

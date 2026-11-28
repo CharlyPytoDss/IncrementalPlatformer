@@ -18,8 +18,8 @@ MonoBehaviour:
   airControl: 0.75
   jumpHeight: 2.6
   jumpCutGravityMultiplier: 2.5
-  coyoteTime: 0.1
-  inputBufferTime: 0.12
+  coyoteTime: 0.15
+  inputBufferTime: 0.18
   gravityScale: 2.5
   maxFallSpeed: 22
   wallSlideSpeed: 2

@@ -121,9 +121,9 @@ namespace Game.Core
         }
 
         /// <summary>Appelé par le CloneManager quand un clone termine un tour.</summary>
-        public void AddCloneLapScore(bool champion = false)
+        public void AddCloneLapScore(int loop = 0, bool champion = false)
         {
-            double amount = champion ? Progression.ChampionScorePerLap : Progression.CloneScorePerLap;
+            double amount = champion ? Progression.ChampionScorePerLap : Progression.CloneScorePerLapFor(loop);
             Progression.AddScore(amount);
             _dirty = true;
             CloneLapCompleted?.Invoke(amount);

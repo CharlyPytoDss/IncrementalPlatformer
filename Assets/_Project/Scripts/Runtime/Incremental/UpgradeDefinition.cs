@@ -94,6 +94,9 @@ namespace Game.Incremental
         public UpgradeEffect effect;
         [Tooltip("Valeur ajoutée par niveau acheté.")]
         public float valuePerLevel = 1f;
+        [Tooltip("Pour « +1 Clone » : la boucle dont les clones rejouent le record (0 = niveau 1, 1 = niveau 2...). " +
+                 "Ignoré par les autres effets.")]
+        [Min(0)] public int loop;
 
         [Header("Paliers (comme les jeux incrémentaux classiques)")]
         [Tooltip("Tous les combien de niveaux la valeur totale est multipliée. 0 = pas de palier.\n" +

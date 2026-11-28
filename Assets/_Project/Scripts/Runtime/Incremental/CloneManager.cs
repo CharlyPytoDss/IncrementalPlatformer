@@ -14,6 +14,8 @@ namespace Game.Incremental
     ///
     /// Apparence : prefabs Assets/_Project/Prefabs/Characters/Clone et Clone_Champion (origine = pieds).
     /// Un clone n'a pas de collider actif : il ne touche rien et ne meurt pas.
+    /// Chaque boucle (niveau) a ses propres clones (upgrades +1 Clone dont le champ Loop vaut cette boucle),
+    /// qui rejouent le record de cette boucle. Le clone champion rejoue le niveau 1.
     /// </summary>
     public class CloneManager : MonoBehaviour
     {
@@ -31,12 +33,14 @@ namespace Game.Incremental
             public LapRecording recording;
             public float time;
             public bool champion;
+            public int loop;
             public readonly SpriteAnimationPlayer anim = new();
             public Vector2 lastPos;
             public bool hasLastPos;
         }
 
-        readonly List<Ghost> _ghosts = new();
+        /// <summary>Clones de chaque boucle (index = numéro de la boucle).</summary>
+        readonly List<List<Ghost>> _ghosts = new();
         Ghost _champion;
         SpriteAnimationSet _animations;
 
@@ -56,23 +60,28 @@ namespace Game.Incremental
             if (gm == null) return;
             var progression = gm.Progression;
 
-            int desired = progression.ActiveCloneCount;
-            if (desired != _ghosts.Count) Rebuild(desired, progression.BestLap);
+            while (_ghosts.Count < progression.LoopCount) _ghosts.Add(new List<Ghost>());
+            for (int loop = 0; loop < _ghosts.Count; loop++)
+            {
+                int desired = progression.ActiveCloneCountFor(loop);
+                if (desired != _ghosts[loop].Count) Rebuild(loop, desired, progression.GetBestLap(loop));
+            }
             UpdateChampion(progression);
 
             float dt = Time.deltaTime * progression.CloneSpeedFactor;
-            foreach (var g in _ghosts) Advance(g, dt, gm);
+            foreach (var list in _ghosts)
+                foreach (var g in list) Advance(g, dt, gm);
             if (_champion != null) Advance(_champion, dt, gm);
         }
 
         void Advance(Ghost g, float dt, GameManager gm)
         {
-            var best = gm.Progression.BestLap;
+            var best = gm.Progression.GetBestLap(g.loop);
             g.time += dt;
             if (g.time >= g.recording.Duration)
             {
                 g.time -= g.recording.Duration;
-                gm.AddCloneLapScore(g.champion);
+                gm.AddCloneLapScore(g.loop, g.champion);
                 if (g.recording != best)
                 {
                     g.recording = best;
@@ -98,22 +107,28 @@ namespace Game.Incremental
             }
         }
 
-        void Rebuild(int count, LapRecording best)
+        void Rebuild(int loop, int count, LapRecording best)
         {
-            while (_ghosts.Count > count)
+            var ghosts = _ghosts[loop];
+            while (ghosts.Count > count)
             {
-                var last = _ghosts[^1];
+                var last = ghosts[^1];
                 Destroy(last.transform.gameObject);
-                _ghosts.RemoveAt(_ghosts.Count - 1);
+                ghosts.RemoveAt(ghosts.Count - 1);
             }
-            while (_ghosts.Count < count)
-                _ghosts.Add(CreateGhost(clonePrefab, $"Clone_{_ghosts.Count:00}"));
+            while (ghosts.Count < count)
+            {
+                var g = CreateGhost(clonePrefab, $"Clone_N{loop + 1}_{ghosts.Count:00}");
+                g.loop = loop;
+                ghosts.Add(g);
+            }
+            if (best == null) return;
 
             // Répartit les clones à intervalles réguliers sur la boucle.
-            for (int i = 0; i < _ghosts.Count; i++)
+            for (int i = 0; i < ghosts.Count; i++)
             {
-                _ghosts[i].recording = best;
-                _ghosts[i].time = best.Duration * i / _ghosts.Count;
+                ghosts[i].recording = best;
+                ghosts[i].time = best.Duration * i / ghosts.Count;
             }
         }
 

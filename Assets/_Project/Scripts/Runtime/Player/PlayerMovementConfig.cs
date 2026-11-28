@@ -26,9 +26,9 @@ namespace Game.Player
         [Tooltip("Gravité multipliée quand on relâche Saut pendant la montée : relâcher tôt = saut plus court.")]
         [Min(1f)] public float jumpCutGravityMultiplier = 2.5f;
         [Tooltip("Délai pendant lequel on peut encore sauter après avoir quitté un bord (secondes).")]
-        [Min(0f)] public float coyoteTime = 0.1f;
+        [Min(0f)] public float coyoteTime = 0.15f;
         [Tooltip("Une pression de Saut un peu trop tôt est mémorisée pendant ce délai (secondes).")]
-        [Min(0f)] public float inputBufferTime = 0.12f;
+        [Min(0f)] public float inputBufferTime = 0.18f;
 
         [Tooltip("Hauteur d'un saut en l'air (upgrade 'Saut en l'air').")]
         [Min(0f)] public float airJumpHeight = 2.0f;

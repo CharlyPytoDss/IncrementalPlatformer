@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Core.GameConfig
   baseScorePerLap: 10
   baseCloneMultiplier: 0.2
+  loops:
+  - name: Niveau 1
+    scoreMultiplier: 1
+  - name: Niveau 2
+    scoreMultiplier: 5
   streakStepPerLap: 0.05
   coinScoreBonus: 0.2
   championCloneMultiplier: 1
@@ -45,6 +50,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5ec4a48cccb6ceb45b9ee145e69677f7, type: 2}
   - {fileID: 11400000, guid: aaae85e0c31cd98428bacdac802c539c, type: 2}
   - {fileID: 11400000, guid: 58483d677defda34c82c90cd055d8e3d, type: 2}
+  - {fileID: 11400000, guid: 8c481b519b7e4df4f9908b5b665ebfe4, type: 2}
   sounds: {fileID: 11400000, guid: 762ebc3386734cf4ab6deb9c2a742d37, type: 2}
+  targetFrameRate: 60
   useSaveFile: 1
   autosaveInterval: 15

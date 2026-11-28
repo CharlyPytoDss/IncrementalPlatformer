@@ -15,10 +15,10 @@ MonoBehaviour:
   id: dash
   displayName: Dash
   gainText: 
-  description: Dash horizontal (Maj / X)
+  description: Dash horizontal (Maj / X, ou bouton DASH)
   icon: {fileID: 0}
   effect: 4
   valuePerLevel: 1
-  baseCost: 150
+  baseCost: 500
   costGrowth: 1
   maxLevel: 1

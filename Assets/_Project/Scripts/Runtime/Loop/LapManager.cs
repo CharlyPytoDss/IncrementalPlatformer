@@ -25,6 +25,11 @@ namespace Game.Loop
         public bool IsRunning { get; private set; }
         public bool IsClean { get; private set; }
         public float CurrentTime { get; private set; }
+        /// <summary>Boucle du tour en cours, ou du dernier tour (0 = niveau 1).</summary>
+        public int CurrentLoop { get; private set; }
+
+        /// <summary>Point de réapparition après la fin ou l'annulation d'un tour : la ligne de départ de cette boucle.</summary>
+        Vector3? _loopStartPoint;
 
         public event Action LapStarted;
         /// <summary>Tour annulé : le joueur est revenu sur la ligne de départ sans passer par l'arrivée.</summary>
@@ -69,8 +74,20 @@ namespace Game.Loop
         }
 
         /// <summary>Appelé par la ligne de départ quand le joueur la franchit vers le parcours.</summary>
-        public void StartLap()
+        public void StartLap() => StartLap(0, null);
+
+        /// <summary>
+        /// Démarre un tour de la boucle donnée. La position de la ligne de départ devient le point de réapparition
+        /// (en cas de mort avant le premier checkpoint). Démarrer une autre boucle annule le tour en cours.
+        /// </summary>
+        public void StartLap(int loop, Vector3? startPoint)
         {
+            if (IsRunning && loop != CurrentLoop) CancelLap();
+            CurrentLoop = loop;
+            _loopStartPoint = startPoint;
+            if (respawn != null && startPoint.HasValue) respawn.SetCheckpoint(startPoint.Value);
+            Checkpoint.DeactivateAll();
+
             IsRunning = true;
             IsClean = true;
             CurrentTime = 0f;
@@ -90,24 +107,35 @@ namespace Game.Loop
             if (!IsRunning) return;
             IsRunning = false;
             _recording = null;
-            if (respawn != null) respawn.ResetCheckpointToSpawn();
-            Checkpoint.DeactivateAll();
+            ResetRespawnToLoopStart();
             LapCancelled?.Invoke();
         }
 
-        /// <summary>Appelé par la ligne d'arrivée. Ignoré si aucun tour n'est en cours.</summary>
-        public void FinishLap()
+        void ResetRespawnToLoopStart()
         {
-            if (!IsRunning) return;
+            if (respawn != null)
+            {
+                if (_loopStartPoint.HasValue) respawn.SetCheckpoint(_loopStartPoint.Value);
+                else respawn.ResetCheckpointToSpawn();
+            }
+            Checkpoint.DeactivateAll();
+        }
+
+        /// <summary>Appelé par la ligne d'arrivée du niveau 1.</summary>
+        public void FinishLap() => FinishLap(0);
+
+        /// <summary>Appelé par une ligne d'arrivée. Ignoré si aucun tour de cette boucle n'est en cours.</summary>
+        public void FinishLap(int loop)
+        {
+            if (!IsRunning || loop != CurrentLoop) return;
             Sample();
             IsRunning = false;
 
             int coins = CoinManager.Instance != null ? CoinManager.Instance.CollectedThisLap : 0;
-            var result = new LapResult(CurrentTime, IsClean, _recording, coins);
+            var result = new LapResult(CurrentTime, IsClean, _recording, coins, loop);
             _recording = null;
 
-            if (respawn != null) respawn.ResetCheckpointToSpawn();
-            Checkpoint.DeactivateAll();
+            ResetRespawnToLoopStart();
 
             if (GameManager.Instance != null) GameManager.Instance.CompleteLap(result);
             LapFinished?.Invoke(result);

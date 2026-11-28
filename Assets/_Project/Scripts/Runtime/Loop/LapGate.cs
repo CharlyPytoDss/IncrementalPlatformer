@@ -20,6 +20,9 @@ namespace Game.Loop
     {
         public LapGateType type;
 
+        [Tooltip("Numéro de la boucle (0 = niveau 1, 1 = niveau 2...). Le départ et l'arrivée d'un même niveau ont le même numéro.")]
+        [Min(0)] public int loop;
+
         [Tooltip("Départ uniquement : coché si le parcours est à droite de la ligne (la boutique à gauche).")]
         public bool courseIsToTheRight = true;
 
@@ -32,8 +35,8 @@ namespace Game.Loop
             var lap = LapManager.Instance;
             if (lap == null || !IsPlayer(other)) return;
 
-            if (type == LapGateType.Finish) lap.FinishLap();
-            else if (lap.IsRunning) lap.CancelLap(); // retour sur le départ sans être passé par l'arrivée
+            if (type == LapGateType.Finish) lap.FinishLap(loop);
+            else if (lap.IsRunning && lap.CurrentLoop == loop) lap.CancelLap(); // retour sur le départ sans être passé par l'arrivée
         }
 
         void OnTriggerExit(Collider other)
@@ -43,7 +46,12 @@ namespace Game.Loop
 
             // On ne démarre que si le joueur sort du côté du parcours (pas en retournant vers la boutique).
             float side = other.bounds.center.x - transform.position.x;
-            if (courseIsToTheRight ? side > 0f : side < 0f) lap.StartLap();
+            if (courseIsToTheRight ? side > 0f : side < 0f)
+            {
+                // Point de réapparition juste après la ligne, côté parcours : réapparaître dessus annulerait le tour.
+                var respawnPoint = transform.position + Vector3.right * (courseIsToTheRight ? 1f : -1f);
+                lap.StartLap(loop, respawnPoint);
+            }
         }
     }
 }

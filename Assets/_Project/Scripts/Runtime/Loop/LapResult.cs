@@ -8,6 +8,8 @@ namespace Game.Loop
         public bool Clean;
         public LapRecording Recording;
         public int CoinsCollected;
+        /// <summary>Numéro de la boucle (0 = niveau 1, 1 = niveau 2...).</summary>
+        public int Loop;
 
         // --- Rempli par la progression ---
         public double ScoreGained;
@@ -18,8 +20,9 @@ namespace Game.Loop
         public double RecordBonusScore;
         public int Streak;
 
-        public LapResult(float time, bool clean, LapRecording recording, int coinsCollected = 0)
+        public LapResult(float time, bool clean, LapRecording recording, int coinsCollected = 0, int loop = 0)
         {
+            Loop = loop;
             Time = time;
             Clean = clean;
             Recording = recording;

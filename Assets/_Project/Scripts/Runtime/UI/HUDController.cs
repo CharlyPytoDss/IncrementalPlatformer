@@ -97,8 +97,10 @@ namespace Game.UI
             if (scoreText != null) scoreText.text = NumberFormat.Format(p.Score);
             if (perLapText != null)
             {
+                int loop = lap != null ? lap.CurrentLoop : 0;
                 string mult = p.ScoreMultiplier > 1.0001 ? $"  <size=75%>(×{p.ScoreMultiplier:0.##})</size>" : "";
-                perLapText.text = $"+{NumberFormat.Format(p.ScorePerLap)} / tour{mult}";
+                string level = p.LoopCount > 1 ? $"  <size=75%>niv. {loop + 1}</size>" : "";
+                perLapText.text = $"+{NumberFormat.Format(p.ScorePerLapFor(loop))} / tour{mult}{level}";
             }
 
             if (timerText != null)
@@ -108,7 +110,12 @@ namespace Game.UI
                 timerText.text = running && !lap.IsClean ? $"<color=#FF8080>{t}</color>" : t;
             }
 
-            if (bestText != null) bestText.text = $"Record : {NumberFormat.FormatTime(p.BestLapTime)}";
+            if (bestText != null)
+            {
+                int loop = lap != null ? lap.CurrentLoop : 0;
+                string level = p.LoopCount > 1 ? $" niv. {loop + 1}" : "";
+                bestText.text = $"Record{level} : {NumberFormat.FormatTime(p.GetBestLapTime(loop))}";
+            }
 
             if (clonesText != null) clonesText.text = ClonesLine(p);
             if (statusText != null) statusText.text = StatusLines(p);
@@ -125,10 +132,21 @@ namespace Game.UI
             int total = p.CloneCount + (p.HasChampionClone ? 1 : 0);
             if (total == 0) return "";
             string champion = p.HasChampionClone ? " + <color=#FFD54A>champion</color>" : "";
+            // Un compte par niveau dès qu'il y a des clones sur plusieurs niveaux : « 3 (niv. 1) + 1 (niv. 2) ».
+            string counts = p.CloneCount.ToString();
+            int levelsWithClones = 0;
+            for (int i = 0; i < p.LoopCount; i++) if (p.CloneCountFor(i) > 0) levelsWithClones++;
+            if (levelsWithClones > 1 || (levelsWithClones == 1 && p.CloneCountFor(0) == 0))
+            {
+                var parts = new System.Collections.Generic.List<string>();
+                for (int i = 0; i < p.LoopCount; i++)
+                    if (p.CloneCountFor(i) > 0) parts.Add($"{p.CloneCountFor(i)} (niv. {i + 1})");
+                counts = string.Join(" + ", parts);
+            }
             if (p.ActiveCloneCount == 0 && !p.ChampionActive)
-                return $"Clones : {p.CloneCount}{champion}  <size=75%>(fais un tour sans mourir pour les activer)</size>";
+                return $"Clones : {counts}{champion}  <size=75%>(fais un tour sans mourir sur leur niveau pour les activer)</size>";
             string speed = p.CloneSpeedFactor > 1.0001f ? $"  vitesse ×{p.CloneSpeedFactor:0.##}" : "";
-            return $"Clones : {p.CloneCount}{champion}  ×{p.CloneMultiplier:0.##}{speed}   +{NumberFormat.Format(p.CloneScorePerSecond)}/s";
+            return $"Clones : {counts}{champion}  ×{p.CloneMultiplier:0.##}{speed}   +{NumberFormat.Format(p.CloneScorePerSecond)}/s";
         }
 
         string StatusLines(Progression p)

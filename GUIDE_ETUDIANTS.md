@@ -20,6 +20,10 @@ Le menu **Tools → Game** de Unity t'amène directement aux bons fichiers.
 3. Avec ce score, tu achètes des **upgrades** en sautant sous les boîtes de la **boutique**.
 4. Les **clones** rejouent ton meilleur tour sans mort. Chacun rapporte une part de ton score par tour, ce qui fait un revenu passif.
 5. Les piques te tuent, et tu réapparais au dernier **checkpoint** (drapeau) touché.
+6. Il y a **deux niveaux**, l'un au-dessus de l'autre, chacun avec sa boucle, son record et sa boutique :
+   - **Niveau 1** (en bas) : faisable au saut seul. Sa boutique vend Score/tour, +1 Clone et Wall jump.
+   - **Niveau 2** (en haut) : on y monte par le puits à gauche de la boutique 1, **uniquement en wall jump**. Un tour y rapporte **×5**. Sa boutique vend le Dash, +1 Clone niv. 2, Score × et Clones ×.
+   - Les clones achetés dans une boutique rejouent le record **de leur niveau**.
 
 ---
 
@@ -39,6 +43,7 @@ Tous ces réglages sont dans des **assets**, des fichiers dans `Assets/_Project/
 | `Champion Clone Multiplier` | Upgrade Clone champion : part du score par tour qu'il rapporte (1 = 100 %) |
 | `Offline Max Hours` | Upgrade Revenu hors ligne : durée d'absence maximale prise en compte |
 | `Max Price Discount` | Réduction de prix maximale, toutes réductions cumulées |
+| `Loops` | Les niveaux (boucles) : élément 0 = niveau 1, élément 1 = niveau 2. `Score Multiplier` : combien vaut un tour de ce niveau (niveau 2 : ×5). |
 | `Upgrades` | La liste de **tous** les upgrades du jeu. Un upgrade absent de cette liste n'a aucun effet. |
 | `Use Save File` | À décocher pour que chaque Play reparte de zéro |
 
@@ -46,6 +51,7 @@ Tous ces réglages sont dans des **assets**, des fichiers dans `Assets/_Project/
 - Score par tour = (base + bonus « Score/tour ») × (1 + bonus « Score × »)
 - Score d'un tour = score par tour × (1 + bonus parfait + bonus série + pièces × bonus pièce), plus la prime de record si tu bats ton record
 - Tour d'un clone = score par tour × multiplicateur des clones (pour le champion : son multiplicateur)
+- Sur le niveau 2, tout est multiplié par le `Score Multiplier` de sa boucle (×5), pour le joueur comme pour ses clones
 
 ### Mouvement : `Data/Config/PlayerMovement` (Tools → Game → Config du mouvement)
 Vitesse, accélération, hauteur de saut, gravité, glissade au mur, wall jump, dash…
@@ -62,16 +68,17 @@ Chaque upgrade est un asset :
 | `Gain Text` | Texte principal de la boîte, recalculé à chaque achat. `{0}` est remplacé par ce que rapporte le **prochain** niveau, paliers compris : « +{0} score/tour » affiche +5, puis +30 juste avant un palier, puis +10 après. `{1}` donne la même valeur en %. |
 | `Effect` | Ce que fait l'upgrade (voir le tableau ci-dessous) |
 | `Value Per Level` | Valeur ajoutée à chaque niveau acheté |
+| `Loop` | Seulement pour « +1 Clone » : le niveau dont les clones rejouent le record (0 = niveau 1, 1 = niveau 2) |
 | `Milestone Every` / `Milestone Multiplier` | **Paliers** : tous les N niveaux, la valeur totale est multipliée (0 = pas de palier). Voir l'encadré ci-dessous. |
 | `Base Cost` / `Cost Growth` | Prix du niveau n = `Base Cost × Cost Growth^n`, arrondi, puis réduit par « Négociateur » |
 | `Max Level` | Nombre d'achats maximum (0 = illimité) |
 
-**Les upgrades fournis.** La boutique du niveau 1 ne vend que Score/tour, +1 Clone et Wall jump. Les autres sont prêts à être vendus ailleurs.
+**Les upgrades fournis.** La boutique du niveau 1 vend Score/tour, +1 Clone et Wall jump. Celle du niveau 2 vend Dash, +1 Clone niv. 2, Score × et Clones ×. Les autres sont prêts à être vendus ailleurs (un niveau 3 ?).
 
 | Upgrade | Effect | Limite | Ce que donne chaque niveau |
 |---|---|---|---|
 | Score/tour | `ScorePerLap` | ∞ | +5 score par tour, et le total **double tous les 5 niveaux** (niv. 4 : +20, niv. 5 : +50, niv. 10 : +200) |
-| Score × | `ScoreMultiplier` | ∞ | +10 % de score par tour |
+| Score × | `ScoreMultiplier` | ∞ | +10 % de score par tour, le total double tous les 10 niveaux |
 | Tour parfait | `PerfectLapBonus` | 5 | +10 % pour un tour sans mort (jusqu'à +50 %) |
 | Prime de record | `RecordBonus` | 5 | Battre son record rapporte +1× le score par tour (jusqu'à 5×) |
 | Série | `StreakBonus` | 5 | Plafond de série +10 % (jusqu'à +50 %). Chaque tour sans mort d'affilée ajoute +5 %, et une mort remet à 0. |
@@ -79,8 +86,9 @@ Chaque upgrade est un asset :
 | Revenu hors ligne | `OfflineIncome` | 5 | Les clones gagnent 10 % de leur gain normal quand le jeu est fermé (jusqu'à 50 %), sur 8 h max |
 | Pièces bonus | `Coins` | 5 | +1 pièce sur la boucle. Chaque pièce ramassée donne +20 % au tour. |
 | Aimant | `MagnetRange` | 2 | Attire les pièces dans un rayon de 2.5, puis de 5 |
-| +1 Clone | `AddClone` | ∞ | +1 clone |
-| Clones × | `CloneMultiplier` | ∞ | +0.05× du score par tour pour chaque clone (base 0.2×) |
+| +1 Clone | `AddClone` (Loop 0) | ∞ | +1 clone sur le niveau 1 |
+| +1 Clone niv. 2 | `AddClone` (Loop 1) | ∞ | +1 clone sur le niveau 2 |
+| Clones × | `CloneMultiplier` | ∞ | +0.05× du score par tour pour chaque clone (base 0.2×), le total double tous les 10 niveaux |
 | Clones rapides | `CloneSpeed` | 5 | Les clones rejouent 10 % plus vite (jusqu'à +50 %) |
 | Clone champion | `ChampionClone` | 1 | Un clone doré qui rapporte 100 % du score par tour |
 | Wall jump | `UnlockWallJump` | 1 | Saut depuis un mur |
@@ -128,8 +136,8 @@ Si tu modifies un prefab, **tous** ses exemplaires dans la scène changent.
 | `World/Block_Ground`, `Block_Platform`, `Block_Wall` | Sol, plateformes, murs | Fais-le glisser dans la scène, puis règle sa taille avec le **Scale X/Y** de l'objet |
 | `World/Spike` | Une pique (0.5 de large) | Duplique-la (Ctrl+D) pour faire une rangée |
 | `World/Checkpoint` | Point de réapparition | Pose-le au sol |
-| `World/Gate_Start` | Ligne de départ | **Un seul** par niveau. Le tour démarre quand on la franchit vers le parcours, et il est annulé si on revient dessus. Décoche `Course Is To The Right` si le parcours part vers la gauche. |
-| `World/Gate_Finish` | Ligne d'arrivée | **Une seule** par niveau. Place-la pour qu'on ne puisse pas l'atteindre sans finir la boucle. |
+| `World/Gate_Start` | Ligne de départ | **Une seule** par niveau. Le tour démarre quand on la franchit vers le parcours, et il est annulé si on revient dessus. Décoche `Course Is To The Right` si le parcours part vers la gauche. Règle son champ **`Loop`** : 0 = niveau 1, 1 = niveau 2. |
+| `World/Gate_Finish` | Ligne d'arrivée | **Une seule** par niveau, avec le même `Loop` que son départ. Place-la pour qu'on ne puisse pas l'atteindre sans finir la boucle. |
 | `Shop/UpgradeBox` | Boîte de la boutique | Fais-la glisser dans la scène, puis glisse un asset d'upgrade dans son champ `Upgrade` |
 | `World/Coin` | Pièce (upgrade « Pièces bonus ») | Règle son champ `Order` : la pièce n°1 apparaît au niveau 1 de l'upgrade, la n°2 au niveau 2, etc. Le niveau d'exemple en contient 5. |
 | `World/Door_Shortcut` | Porte qui disparaît une fois l'upgrade acheté | Place-la pour bloquer un raccourci. Son composant `Upgrade Unlockable` indique l'upgrade qui l'ouvre (par défaut « Porte de raccourci »). Tu peux aussi l'utiliser pour faire **apparaître** des objets (champ `Active When Unlocked`). |
@@ -137,10 +145,17 @@ Si tu modifies un prefab, **tous** ses exemplaires dans la scène changent.
 **Règles pour que le niveau fonctionne :**
 - Tout se joue sur le plan **Z = 0**. Garde la position Z de tes objets à 0.
 - La boucle doit **revenir près du départ**, et il ne doit pas exister de raccourci du départ vers l'arrivée, sinon les joueurs trichent.
-- Le premier niveau doit être **faisable avec le saut seul**. Les capacités (wall jump…) servent à ouvrir des **raccourcis**.
+- Le premier niveau doit être **faisable avec le saut seul**. Les capacités (wall jump…) servent à ouvrir des **raccourcis**, ou l'accès au niveau suivant.
+- **Pense au doigt** : le jeu se joue sur téléphone. Prévois des plateformes d'au moins **1.8** de large et évite les sauts au pixel près.
+- **Ajouter un niveau 3** :
+  1. Ajoute un élément à `Loops` dans le GameConfig.
+  2. Pose un départ et une arrivée avec `Loop = 2`.
+  3. Si tu veux des clones dédiés, duplique « +1 Clone niv. 2 » avec `Loop = 2` et un nouvel `Id`.
+  4. Construis sa boutique avec des UpgradeBox.
+- Les deux niveaux sont rangés dans `World/Niveau 1` et `World/Niveau 2`.
 - Repères de taille : le joueur fait **1.4** de haut, et son saut monte d'environ **2.6** au-dessus de ses pieds.
 - Ne pose pas une boîte de boutique trop près d'un plafond : il faut pouvoir sauter dessous.
-- Les textes du décor (BOUTIQUE, DÉPART…) sont dans `World/Labels`. Sélectionne-les pour changer leur contenu.
+- Les textes du décor (BOUTIQUE, DÉPART…) sont dans les dossiers `Labels` de chaque niveau. Sélectionne-les pour changer leur contenu.
 
 > ⚠️ **Tools → Game → Avancé → Générer le niveau d'exemple** recrée la scène depuis zéro : **tes modifications dans la scène seront perdues**. Les prefabs, configs et upgrades, eux, ne sont jamais modifiés. Avant de tester des choses risquées, fais un commit dans GitHub Desktop.
 

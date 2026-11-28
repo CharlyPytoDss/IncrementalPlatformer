@@ -14,11 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: score_multiplier
   displayName: "Score \xD7"
-  gainText: 
-  description: +10 % de score par tour
+  gainText: "+{1} de score"
+  description: "+10 % de score par tour. Le total double tous les 10 niveaux"
   icon: {fileID: 0}
   effect: 6
   valuePerLevel: 0.1
-  baseCost: 100
-  costGrowth: 1.8
+  milestoneEvery: 10
+  milestoneMultiplier: 2
+  baseCost: 200
+  costGrowth: 1.35
   maxLevel: 0

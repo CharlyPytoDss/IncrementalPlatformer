@@ -14,6 +14,7 @@ namespace Game.Incremental
     ///   Score d'un tour  = ScorePerLap × (1 + bonus parfait + bonus série + pièces × bonus pièce)
     ///                      + (nouveau record ? RecordBonus × ScorePerLap : 0)
     ///   Tour d'un clone  = ScorePerLap × CloneMultiplier   (champion : ScorePerLap × ChampionMultiplier)
+    ///   Boucles (niveaux) : chaque boucle a son record et ses clones ; ses tours valent ScorePerLap × multiplicateur de la boucle.
     ///   Prix             = arrondi(prix de base × (1 − réduction))
     /// </summary>
     public class Progression
@@ -36,10 +37,56 @@ namespace Game.Incremental
         public int LapsCompleted { get; private set; }
         /// <summary>Nombre de tours sans mort d'affilée.</summary>
         public int Streak { get; private set; }
-        public float BestLapTime { get; private set; } = -1f;
-        public LapRecording BestLap { get; private set; }
-        /// <summary>Incrémenté à chaque nouveau record (les clones s'en servent pour changer de trajet).</summary>
-        public int BestLapVersion { get; private set; }
+        /// <summary>Record d'une boucle.</summary>
+        class LoopProgress
+        {
+            public float bestTime = -1f;
+            public LapRecording bestLap;
+            public int version;
+        }
+
+        readonly List<LoopProgress> _loops = new();
+        double[] _loopMultipliers = { 1.0 };
+
+        LoopProgress LoopData(int loop)
+        {
+            loop = Math.Max(0, loop);
+            while (_loops.Count <= loop) _loops.Add(new LoopProgress());
+            return _loops[loop];
+        }
+
+        /// <summary>Record du niveau 1 (boucle 0).</summary>
+        public float BestLapTime => GetBestLapTime(0);
+        public LapRecording BestLap => GetBestLap(0);
+        /// <summary>Incrémenté à chaque nouveau record du niveau 1.</summary>
+        public int BestLapVersion => LoopData(0).version;
+
+        public float GetBestLapTime(int loop) => LoopData(loop).bestTime;
+        public LapRecording GetBestLap(int loop) => LoopData(loop).bestLap;
+
+        /// <summary>Multiplicateurs de score des boucles (GameConfig > Loops). Élément 0 = niveau 1.</summary>
+        public void SetLoopMultipliers(IEnumerable<double> multipliers)
+        {
+            var list = new List<double>();
+            if (multipliers != null) list.AddRange(multipliers);
+            if (list.Count == 0) list.Add(1.0);
+            _loopMultipliers = list.ToArray();
+        }
+
+        public double LoopMultiplier(int loop) =>
+            loop >= 0 && loop < _loopMultipliers.Length ? _loopMultipliers[loop] : 1.0;
+
+        /// <summary>Nombre de boucles connues (config, records et upgrades de clones).</summary>
+        public int LoopCount
+        {
+            get
+            {
+                int n = Math.Max(_loopMultipliers.Length, _loops.Count);
+                foreach (var u in _upgrades)
+                    if (u.effect == UpgradeEffect.AddClone) n = Math.Max(n, u.loop + 1);
+                return n;
+            }
+        }
 
         public IReadOnlyList<UpgradeDefinition> Upgrades => _upgrades;
 
@@ -53,8 +100,9 @@ namespace Game.Incremental
             BaseCloneMultiplier = baseCloneMultiplier;
         }
 
-        public static Progression FromConfig(GameConfig c) =>
-            new(c.upgrades, c.baseScorePerLap, c.baseCloneMultiplier)
+        public static Progression FromConfig(GameConfig c)
+        {
+            var p = new Progression(c.upgrades, c.baseScorePerLap, c.baseCloneMultiplier)
             {
                 StreakStepPerLap = c.streakStepPerLap,
                 CoinScoreBonus = c.coinScoreBonus,
@@ -62,6 +110,12 @@ namespace Game.Incremental
                 OfflineMaxHours = c.offlineMaxHours,
                 MaxPriceDiscount = c.maxPriceDiscount,
             };
+            var mults = new List<double>();
+            if (c.loops != null)
+                foreach (var l in c.loops) mults.Add(l != null ? l.scoreMultiplier : 1.0);
+            p.SetLoopMultipliers(mults);
+            return p;
+        }
 
         // ---------------------------------------------------------------- Upgrades
 
@@ -117,7 +171,10 @@ namespace Game.Incremental
         // ---------------------------------------------------------------- Économie
 
         public double ScoreMultiplier => 1 + Sum(UpgradeEffect.ScoreMultiplier);
+        /// <summary>Score d'un tour du niveau 1 (sans bonus).</summary>
         public double ScorePerLap => (BaseScorePerLap + Sum(UpgradeEffect.ScorePerLap)) * ScoreMultiplier;
+        /// <summary>Score d'un tour d'une boucle donnée (sans bonus).</summary>
+        public double ScorePerLapFor(int loop) => ScorePerLap * LoopMultiplier(loop);
         public double PerfectLapBonus => Sum(UpgradeEffect.PerfectLapBonus);
         public double RecordBonusFactor => Sum(UpgradeEffect.RecordBonus);
         public double StreakCap => Sum(UpgradeEffect.StreakBonus);
@@ -130,26 +187,63 @@ namespace Game.Incremental
 
         // ---------------------------------------------------------------- Clones
 
+        /// <summary>Nombre total de clones, toutes boucles confondues.</summary>
         public int CloneCount => SumInt(UpgradeEffect.AddClone);
+
+        /// <summary>Clones achetés pour une boucle (upgrades +1 Clone dont le champ Loop vaut cette boucle).</summary>
+        public int CloneCountFor(int loop)
+        {
+            double total = 0;
+            foreach (var u in _upgrades)
+                if (u.effect == UpgradeEffect.AddClone && u.loop == loop)
+                    total += u.ValueAtLevel(GetLevel(u));
+            return (int)Math.Round(total);
+        }
+
         public double CloneMultiplier => BaseCloneMultiplier + Sum(UpgradeEffect.CloneMultiplier);
-        public double CloneScorePerLap => ScorePerLap * CloneMultiplier;
+        public double CloneScorePerLap => CloneScorePerLapFor(0);
+        public double CloneScorePerLapFor(int loop) => ScorePerLapFor(loop) * CloneMultiplier;
         public bool HasChampionClone => Sum(UpgradeEffect.ChampionClone) > 0;
         public double ChampionScorePerLap => ScorePerLap * ChampionCloneMultiplier;
         /// <summary>Vitesse de lecture des clones (1 = vitesse du joueur).</summary>
         public float CloneSpeedFactor => 1f + (float)Sum(UpgradeEffect.CloneSpeed);
 
-        bool HasBestLap => BestLap != null && BestLap.Duration > 0.1f;
-        /// <summary>Clones normaux actifs : il faut un meilleur tour enregistré pour qu'ils aient un trajet.</summary>
-        public int ActiveCloneCount => HasBestLap ? CloneCount : 0;
-        public bool ChampionActive => HasBestLap && HasChampionClone;
+        public bool HasBestLap(int loop)
+        {
+            var rec = GetBestLap(loop);
+            return rec != null && rec.Duration > 0.1f;
+        }
+
+        /// <summary>Clones actifs d'une boucle : il faut un record sur cette boucle pour qu'ils aient un trajet.</summary>
+        public int ActiveCloneCountFor(int loop) => HasBestLap(loop) ? CloneCountFor(loop) : 0;
+
+        /// <summary>Clones actifs, toutes boucles confondues.</summary>
+        public int ActiveCloneCount
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < LoopCount; i++) n += ActiveCloneCountFor(i);
+                return n;
+            }
+        }
+
+        /// <summary>Le clone champion rejoue le record du niveau 1.</summary>
+        public bool ChampionActive => HasBestLap(0) && HasChampionClone;
 
         public double CloneScorePerSecond
         {
             get
             {
-                if (!HasBestLap) return 0;
-                double perLap = ActiveCloneCount * CloneScorePerLap + (ChampionActive ? ChampionScorePerLap : 0);
-                return perLap * CloneSpeedFactor / BestLap.Duration;
+                double total = 0;
+                for (int i = 0; i < LoopCount; i++)
+                {
+                    if (!HasBestLap(i)) continue;
+                    double perLap = ActiveCloneCountFor(i) * CloneScorePerLapFor(i)
+                                    + (i == 0 && ChampionActive ? ChampionScorePerLap : 0);
+                    total += perLap * CloneSpeedFactor / GetBestLap(i).Duration;
+                }
+                return total;
             }
         }
 
@@ -187,10 +281,11 @@ namespace Game.Incremental
             Streak = result.Clean ? Streak + 1 : 0;
             result.Streak = Streak;
 
+            var loop = LoopData(result.Loop);
             bool validRecording = result.Recording != null && result.Recording.IsValid;
-            result.NewRecord = result.Clean && validRecording && (BestLapTime < 0f || result.Time < BestLapTime);
+            result.NewRecord = result.Clean && validRecording && (loop.bestTime < 0f || result.Time < loop.bestTime);
 
-            double baseScore = ScorePerLap;
+            double baseScore = ScorePerLapFor(result.Loop);
             result.PerfectBonus = result.Clean ? PerfectLapBonus : 0;
             result.StreakBonus = CurrentStreakBonus;
             result.CoinBonus = result.CoinsCollected * CoinScoreBonus;
@@ -201,9 +296,9 @@ namespace Game.Incremental
 
             if (result.NewRecord)
             {
-                BestLapTime = result.Time;
-                BestLap = result.Recording;
-                BestLapVersion++;
+                loop.bestTime = result.Time;
+                loop.bestLap = result.Recording;
+                loop.version++;
             }
         }
 
@@ -232,9 +327,20 @@ namespace Game.Incremental
                 bestLapTime = BestLapTime,
                 bestLap = BestLap,
             };
+            for (int i = 1; i < _loops.Count; i++)
+                if (_loops[i].bestLap != null)
+                    data.loopRecords.Add(new LoopRecordEntry { loop = i, bestLapTime = _loops[i].bestTime, bestLap = _loops[i].bestLap });
             foreach (var kv in _levels)
                 data.upgrades.Add(new UpgradeLevelEntry { id = kv.Key, level = kv.Value });
             return data;
+        }
+
+        void SetRecord(int loop, float time, LapRecording recording)
+        {
+            var l = LoopData(loop);
+            l.bestLap = recording != null && recording.IsValid ? recording : null;
+            l.bestTime = l.bestLap != null ? time : -1f;
+            l.version++;
         }
 
         public void Load(SaveData data)
@@ -246,9 +352,11 @@ namespace Game.Incremental
             TotalScoreEarned = data.totalScoreEarned;
             LapsCompleted = data.lapsCompleted;
             Streak = data.streak;
-            BestLap = data.bestLap != null && data.bestLap.IsValid ? data.bestLap : null;
-            BestLapTime = BestLap != null ? data.bestLapTime : -1f;
-            BestLapVersion++;
+            _loops.Clear();
+            SetRecord(0, data.bestLapTime, data.bestLap);
+            if (data.loopRecords != null)
+                foreach (var r in data.loopRecords)
+                    if (r != null && r.loop > 0) SetRecord(r.loop, r.bestLapTime, r.bestLap);
 
             if (data.upgrades == null) return;
             foreach (var e in data.upgrades)

@@ -14,11 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Incremental.UpgradeDefinition
   id: clone_multiplier
   displayName: "Clones \xD7"
-  gainText: 
-  description: "+0.05\xD7 du score par tour pour chaque clone"
+  gainText: "+{0}\xD7 par clone"
+  description: "+0.05\xD7 du score par tour pour chaque clone. Le total double tous les 10 niveaux"
   icon: {fileID: 0}
   effect: 2
   valuePerLevel: 0.05
-  baseCost: 120
-  costGrowth: 1.8
+  milestoneEvery: 10
+  milestoneMultiplier: 2
+  baseCost: 300
+  costGrowth: 1.4
   maxLevel: 0
