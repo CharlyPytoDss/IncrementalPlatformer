@@ -27,6 +27,8 @@ namespace Game.Loop
         public float CurrentTime { get; private set; }
 
         public event Action LapStarted;
+        /// <summary>Tour annulé : le joueur est revenu sur la ligne de départ sans passer par l'arrivée.</summary>
+        public event Action LapCancelled;
         public event Action<LapResult> LapFinished;
 
         void Awake()
@@ -66,7 +68,7 @@ namespace Game.Loop
             _recording.AddSample(new Vector2(p.x, p.y), player.FacingLeft, (byte)player.State);
         }
 
-        /// <summary>Appelé par la ligne de départ. Repasser la ligne relance un tour à zéro.</summary>
+        /// <summary>Appelé par la ligne de départ quand le joueur la franchit vers le parcours.</summary>
         public void StartLap()
         {
             IsRunning = true;
@@ -77,6 +79,20 @@ namespace Game.Loop
             Sample();
             if (respawn != null) respawn.RefillShields();
             LapStarted?.Invoke();
+        }
+
+        /// <summary>
+        /// Appelé quand le joueur revient sur la ligne de départ pendant un tour :
+        /// le tour ne rapporte rien et ne peut pas devenir le record. La série n'est pas cassée.
+        /// </summary>
+        public void CancelLap()
+        {
+            if (!IsRunning) return;
+            IsRunning = false;
+            _recording = null;
+            if (respawn != null) respawn.ResetCheckpointToSpawn();
+            Checkpoint.DeactivateAll();
+            LapCancelled?.Invoke();
         }
 
         /// <summary>Appelé par la ligne d'arrivée. Ignoré si aucun tour n'est en cours.</summary>

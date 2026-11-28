@@ -11,7 +11,7 @@ Le menu **Tools → Game** de Unity t'amène directement aux bons fichiers.
 
 ## 1. Le principe du jeu
 
-1. Tu parcours une **boucle** : de la ligne de départ (poteau vert) à la ligne d'arrivée (le trou au-dessus du départ).
+1. Tu parcours une **boucle** : de la ligne de départ (poteau vert) à la ligne d'arrivée (le trou au-dessus du départ). Si tu repasses la ligne de départ avant d'avoir atteint l'arrivée, le tour est **annulé** (pas de score).
 2. Chaque tour terminé rapporte un **score fixe**, quel que soit ton temps.
 3. Avec ce score, tu achètes des **upgrades** en sautant sous les boîtes de la **boutique**.
 4. Les **clones** rejouent ton meilleur tour sans mort. Chacun rapporte une part de ton score par tour, ce qui fait un revenu passif.
@@ -110,7 +110,7 @@ Si tu modifies un prefab, **tous** ses exemplaires dans la scène changent.
 | `World/Block_Ground`, `Block_Platform`, `Block_Wall` | Sol, plateformes, murs | Fais-le glisser dans la scène, puis règle sa taille avec le **Scale X/Y** de l'objet |
 | `World/Spike` | Une pique (0.5 de large) | Duplique-la (Ctrl+D) pour faire une rangée |
 | `World/Checkpoint` | Point de réapparition | Pose-le au sol |
-| `World/Gate_Start` | Ligne de départ | **Un seul** par niveau |
+| `World/Gate_Start` | Ligne de départ | **Un seul** par niveau. Le tour démarre quand on la franchit vers le parcours, et il est annulé si on revient dessus. Décoche `Course Is To The Right` si le parcours part vers la gauche. |
 | `World/Gate_Finish` | Ligne d'arrivée | **Une seule** par niveau. Place-la pour qu'on ne puisse pas l'atteindre sans finir la boucle. |
 | `Shop/UpgradeBox` | Boîte de la boutique | Fais-la glisser dans la scène, puis glisse un asset d'upgrade dans son champ `Upgrade` |
 | `World/Coin` | Pièce (upgrade « Pièces bonus ») | Règle son champ `Order` : la pièce n°1 apparaît au niveau 1 de l'upgrade, la n°2 au niveau 2, etc. Le niveau d'exemple en contient 5. |

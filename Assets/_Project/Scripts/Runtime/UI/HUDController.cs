@@ -26,6 +26,7 @@ namespace Game.UI
 
         float _messageTimer;
         GameManager _gm;
+        LapManager _lap;
         PlayerRespawn _respawn;
         readonly StringBuilder _sb = new();
 
@@ -34,6 +35,8 @@ namespace Game.UI
             _gm = GameManager.Instance;
             _respawn = FindAnyObjectByType<PlayerRespawn>();
             if (_gm != null) _gm.LapCompleted += OnLapCompleted;
+            _lap = LapManager.Instance;
+            if (_lap != null) _lap.LapCancelled += OnLapCancelled;
             if (messageText != null) messageText.text = "";
             EnsureStatusText();
 
@@ -44,7 +47,11 @@ namespace Game.UI
         void OnDestroy()
         {
             if (_gm != null) _gm.LapCompleted -= OnLapCompleted;
+            if (_lap != null) _lap.LapCancelled -= OnLapCancelled;
         }
+
+        void OnLapCancelled() =>
+            ShowMessage("<color=#FF8080>Tour annulé</color>\n<size=65%>retour sur la ligne de départ sans passer par l'arrivée</size>");
 
         void EnsureStatusText()
         {

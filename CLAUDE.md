@@ -7,6 +7,7 @@
 
 ## Boucle de jeu
 - Le joueur parcourt une boucle (de la ligne de départ à la ligne d'arrivée). Chaque tour rapporte un score fixe (`ScorePerLap`, base 10), quel que soit le temps mis.
+- Le tour démarre en sortant de la ligne de départ côté parcours (`LapGate.courseIsToTheRight`). Revenir sur la ligne de départ pendant un tour l'**annule** (`LapManager.CancelLap` : pas de score, la série n'est pas cassée).
 - Le chrono mesure chaque tour. Un tour avec une mort rapporte le score mais ne peut pas devenir le record.
 - Les **clones** rejouent en boucle le meilleur tour sans mort, décalés dans le temps. Chaque tour de clone rapporte `ScorePerLap × CloneMultiplier` (base 0.1). Après un nouveau record, chaque clone change de trajet à la fin de son tour en cours.
 - La **boutique** est faite de boîtes frappées par en dessous (`UpgradeBox`). Les upgrades sont des ScriptableObjects (`UpgradeDefinition`) : effet + coût `round(base × growth^niveau)`.
