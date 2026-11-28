@@ -6,6 +6,7 @@ Ordre conseillé :
 1. Ce guide.
 2. [GUIDE_GIT.md](GUIDE_GIT.md), pour travailler en équipe sans rien perdre.
 3. [GUIDE_ETUDIANTS.md](GUIDE_ETUDIANTS.md), pour modifier le jeu.
+4. [GUIDE_MOBILE.md](GUIDE_MOBILE.md), pour tester comme sur un téléphone et installer le jeu sur Android.
 
 ---
 
@@ -14,7 +15,7 @@ Ordre conseillé :
 1. Installe **Unity Hub**, puis la version **6000.6.11f1** de Unity. Prends exactement celle-là : une autre version peut abîmer le projet.
 2. Dans Unity Hub : **Add → Add project from disk**, puis choisis le dossier du projet. C'est le dossier qui contient `Assets`, `Packages` et `ProjectSettings`.
 3. **La première ouverture prend plusieurs minutes.** Unity reconstruit le dossier `Library`, son cache. C'est normal, ne ferme pas Unity.
-4. Dans la fenêtre **Project**, ouvre `Assets/_Project/Scenes`, puis double-clique sur **Main**.
+4. Dans la fenêtre **Project**, ouvre `Assets/_Project/Scenes`, puis double-clique sur **Main** (le jeu). La scène **Title** contient l'écran titre : dans le jeu installé, c'est elle qui s'ouvre en premier.
 5. Clique sur **▶ Play** en haut au centre pour jouer, puis reclique dessus pour arrêter.
 
 > Si la scène paraît vide (juste un ciel), c'est que tu n'as pas ouvert la scène `Main` (étape 4).

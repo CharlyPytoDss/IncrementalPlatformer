@@ -58,6 +58,8 @@ namespace Game.Core
                 config.useSaveFile = false;
             }
 
+            Application.targetFrameRate = config.targetFrameRate;
+            Time.timeScale = 1f; // au cas où on recharge la scène depuis le menu pause
             Progression = Progression.FromConfig(config);
             if (config.sounds != null) AudioManager.Create(config.sounds, transform);
             if (UseSaveFile)

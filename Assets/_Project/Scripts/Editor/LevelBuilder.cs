@@ -116,9 +116,10 @@ namespace Game.Editor
 
             BuildCamera(player.transform);
             Place(_hud, null, Vector3.zero).name = "HUD";
+            MobileUIBuilder.AddToOpenScene(); // commandes tactiles + menu pause
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            MobileUIBuilder.SetBuildScenes();
             Debug.Log($"[LevelBuilder] Scène construite ({boxes} boîtes).");
         }
 
@@ -654,7 +655,8 @@ namespace Game.Editor
                     : new Color32(255, 255, 255, 255));
         }
 
-        internal static Sprite GetOrCreateSprite(string path, int w, int h, float ppu, SpriteAlignment pivot, Func<int, int, Color32> pixel)
+        internal static Sprite GetOrCreateSprite(string path, int w, int h, float ppu, SpriteAlignment pivot, Func<int, int, Color32> pixel,
+            FilterMode filter = FilterMode.Point)
         {
             if (!File.Exists(path))
             {
@@ -670,7 +672,7 @@ namespace Game.Editor
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.spritePixelsPerUnit = ppu;
-                importer.filterMode = FilterMode.Point;
+                importer.filterMode = filter;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 var settings = new TextureImporterSettings();
                 importer.ReadTextureSettings(settings);

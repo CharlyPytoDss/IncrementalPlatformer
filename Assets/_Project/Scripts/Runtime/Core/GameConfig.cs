@@ -43,6 +43,11 @@ namespace Game.Core
         [Tooltip("Sons et musique du jeu (Tools > Game > Sons du jeu). Vide = jeu muet.")]
         public GameAudioConfig sounds;
 
+        [Header("Mobile")]
+        [Tooltip("Images par seconde visées. Sur téléphone, Unity limite à 30 par défaut : 60 rend le jeu bien plus fluide " +
+                 "(mais consomme plus de batterie). -1 = réglage par défaut de la plateforme.")]
+        public int targetFrameRate = 60;
+
         [Header("Sauvegarde")]
         [Tooltip("Décocher pour tester sans sauvegarde (chaque Play repart de zéro).")]
         public bool useSaveFile = true;

@@ -69,9 +69,10 @@ namespace Game.Core
             if (_config.music != null)
             {
                 _music.clip = _config.music;
-                _music.volume = _config.musicVolume * _config.masterVolume;
+                ApplyMusicVolume();
                 _music.Play();
             }
+            GameSettings.Changed += ApplyMusicVolume;
 
             _player = FindAnyObjectByType<PlayerController>();
             if (_player != null)
@@ -113,6 +114,7 @@ namespace Game.Core
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            GameSettings.Changed -= ApplyMusicVolume;
             if (_player != null)
             {
                 _player.Jumped -= OnJumped;
@@ -170,6 +172,13 @@ namespace Game.Core
 
         // ------------------------------------------------------------ Lecture
 
+        /// <summary>Volume de la musique = réglage de l'asset × volume général × option du joueur.</summary>
+        void ApplyMusicVolume()
+        {
+            if (_music != null && _config != null)
+                _music.volume = _config.musicVolume * _config.masterVolume * GameSettings.MusicVolume;
+        }
+
         /// <summary>Joue un son (rien s'il est vide). Utilisable depuis n'importe quel script.</summary>
         public static void Play(SoundEffect sound)
         {
@@ -185,7 +194,7 @@ namespace Game.Core
             var source = _sources[_next];
             _next = (_next + 1) % _sources.Length;
             source.clip = clip;
-            source.volume = sound.volume * _config.masterVolume;
+            source.volume = sound.volume * _config.masterVolume * GameSettings.SfxVolume;
             source.pitch = 1f + Random.Range(-sound.pitchVariation, sound.pitchVariation);
             source.Play();
         }
