@@ -50,7 +50,7 @@ namespace Game.Editor
             if (obj == null)
             {
                 EditorUtility.DisplayDialog("Introuvable",
-                    $"{path} n'existe pas.\nGénère d'abord le niveau : Tools > Game > Avancé > Générer le niveau d'exemple.", "OK");
+                    $"{path} n'existe pas.\nIl a peut-être été déplacé ou supprimé : récupère-le depuis un ancien commit dans GitHub Desktop.", "OK");
                 return;
             }
             Selection.activeObject = obj;

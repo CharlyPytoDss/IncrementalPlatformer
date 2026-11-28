@@ -39,18 +39,11 @@ namespace Game.Editor
             Setup();
         }
 
-        [MenuItem("Tools/Game/Avancé/Générer le niveau d'exemple (ÉCRASE la scène Main)", priority = 201)]
-        public static void RebuildLevelMenu()
-        {
-            if (!EditorUtility.DisplayDialog("Générer le niveau d'exemple",
-                    "La scène Main va être ENTIÈREMENT recréée : toutes les modifications faites dans la scène seront perdues.\n\n" +
-                    "Les prefabs, configs et upgrades existants ne sont PAS modifiés.",
-                    "Recréer la scène", "Annuler"))
-                return;
-            Setup();
-            LevelBuilder.Build();
-        }
-
+        /// <summary>
+        /// Reconstruit la scène Main d'exemple (ÉCRASE la scène). Volontairement sans menu, pour que les étudiants
+        /// ne puissent pas effacer leur niveau par erreur : réservé à la maintenance du template, en ligne de commande,
+        /// Unity fermé : -executeMethod Game.Editor.ProjectBootstrap.RunBatch
+        /// </summary>
         public static void RunBatch()
         {
             Setup();

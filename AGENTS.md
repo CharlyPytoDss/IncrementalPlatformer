@@ -29,8 +29,10 @@ Leur travail porte surtout sur les visuels, le level design, le game feel et l'�
 
 - **Avant une modification risquée** (plusieurs fichiers, code, scène) : demande-leur de faire un **commit** dans GitHub Desktop.
   Ainsi, ils peuvent revenir en arrière si ça casse.
-- **Ne lance jamais**, et ne leur fais jamais lancer, **Tools → Game → Avancé → Générer le niveau d'exemple**.
-  Ce menu **écrase la scène Main** et tout leur level design serait perdu. Il ne sert qu'à repartir de l'exemple.
+- **Ne reconstruis jamais la scène par code.** N'appelle pas `LevelBuilder.Build` ni `ProjectBootstrap.RunBatch` :
+  ils **écrasent la scène Main** et tout le level design de l'étudiant serait perdu.
+  C'est un outil de maintenance du template, volontairement sans menu. Le niveau se modifie dans la scène.
+  Si la scène est cassée, la solution est de revenir à un ancien commit dans GitHub Desktop.
 - **Ne déplace et ne renomme pas de fichiers en dehors de Unity.** Chaque fichier a un `.meta` qui garde ses liens.
   Il faut passer par la fenêtre Project de Unity.
 - **Pendant le mode Play, les modifications de la scène sont perdues** à l'arrêt. Préviens-les si ce qu'ils décrivent le laisse penser.

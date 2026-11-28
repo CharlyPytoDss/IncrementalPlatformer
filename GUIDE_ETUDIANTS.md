@@ -157,7 +157,8 @@ Si tu modifies un prefab, **tous** ses exemplaires dans la scène changent.
 - Ne pose pas une boîte de boutique trop près d'un plafond : il faut pouvoir sauter dessous.
 - Les textes du décor (BOUTIQUE, DÉPART…) sont dans les dossiers `Labels` de chaque niveau. Sélectionne-les pour changer leur contenu.
 
-> ⚠️ **Tools → Game → Avancé → Générer le niveau d'exemple** recrée la scène depuis zéro : **tes modifications dans la scène seront perdues**. Les prefabs, configs et upgrades, eux, ne sont jamais modifiés. Avant de tester des choses risquées, fais un commit dans GitHub Desktop.
+> 💾 **Ta scène, c'est ton niveau.** Avant de tester des choses risquées, fais un commit dans GitHub Desktop.
+> Si tu casses la scène, reviens à un ancien commit (section 7 de [GUIDE_GIT.md](GUIDE_GIT.md)) : tu retrouves ta version qui marchait.
 
 ---
 

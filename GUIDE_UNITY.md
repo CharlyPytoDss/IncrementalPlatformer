@@ -134,7 +134,6 @@ Le joueur se déplace uniquement sur le plan **Z = 0**. Les blocs, piques, boît
 | **Prefabs du niveau / du joueur / des clones / des boîtes** | Ouvre directement le bon prefab |
 | **Debug des upgrades (Play)** | Pendant le Play : se donner du score et monter les upgrades gratuitement |
 | **Effacer la sauvegarde** | Repartir de zéro (en Play : touche **F9**) |
-| Avancé → Générer le niveau d'exemple | ⚠️ **Écrase la scène Main.** Ne l'utilise que pour repartir de l'exemple, après un commit |
 
 ---
 

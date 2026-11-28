@@ -21,6 +21,7 @@ namespace Game.Editor
 {
     /// <summary>
     /// Génère le niveau d'exemple (scène Main) à partir de PREFABS modifiables par les étudiants.
+    /// Outil de maintenance du template, sans menu (voir ProjectBootstrap.RunBatch) : il ÉCRASE la scène.
     ///
     /// - Les prefabs (Assets/_Project/Prefabs), configs (Data/Config) et upgrades (Data/Upgrades) ne sont créés
     ///   que s'ils n'existent pas : les modifications des étudiants ne sont jamais écrasées.

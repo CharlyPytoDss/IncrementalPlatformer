@@ -16,7 +16,8 @@ Elle peut aussi se tromper avec beaucoup d'assurance. Ce guide t'aide à t'en se
    Si ça casse, tu reviens en arrière en un clic (section 7 du guide git).
 2. **Teste juste après** : reviens sur Unity, regarde la **Console** (pas d'erreur rouge), puis lance **Play**.
 3. **Une demande à la fois.** « Rends le saut plus nerveux », puis on teste. Pas « refais tout le mouvement et ajoute trois niveaux ».
-4. **Ne lance jamais Tools → Game → Avancé → Générer le niveau d'exemple**, même si une IA te le propose : ce menu **efface ta scène**.
+4. **Si ta scène est cassée, reviens à un ancien commit** dans GitHub Desktop. Ne laisse pas une IA « reconstruire le niveau » par code :
+   elle effacerait tout ton level design.
 
 ---
 
