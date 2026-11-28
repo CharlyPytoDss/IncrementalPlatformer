@@ -4,7 +4,8 @@ Ce projet est un **template** : tu peux changer les réglages, les visuels et le
 Le menu **Tools → Game** de Unity t'amène directement aux bons fichiers.
 
 > Unity 6000.6.11f1. Ouvre la scène `Assets/_Project/Scenes/Main`, puis clique sur **▶ Play**.
-> Contrôles : Q/D ou ←/→ pour bouger, Espace pour sauter, Maj pour le dash (s'il est débloqué). **F9** efface la sauvegarde.
+> Contrôles : Q/D ou ←/→ pour bouger, **Espace** pour sauter, **Maj** (ou X) pour le dash s'il est débloqué. Z/S ou ↑/↓ orientent le dash 8 directions. **F9** efface la sauvegarde.
+> Manette : stick gauche, A pour sauter, X ou gâchette droite pour le dash.
 
 ---
 
@@ -29,8 +30,18 @@ Tous ces réglages sont dans des **assets**, des fichiers dans `Assets/_Project/
 |---|---|
 | `Base Score Per Lap` | Score gagné par tour, avant les upgrades (10 par défaut) |
 | `Base Clone Multiplier` | Part du score par tour gagnée par un clone à chaque tour qu'il termine (0.1 = 10 %) |
+| `Streak Step Per Lap` | Upgrade Série : bonus ajouté par tour sans mort d'affilée (0.05 = +5 %) |
+| `Coin Score Bonus` | Upgrade Pièces : bonus du tour pour chaque pièce ramassée (0.2 = +20 %) |
+| `Champion Clone Multiplier` | Upgrade Clone champion : part du score par tour qu'il rapporte (1 = 100 %) |
+| `Offline Max Hours` | Upgrade Revenu hors ligne : durée d'absence maximale prise en compte |
+| `Max Price Discount` | Réduction de prix maximale, toutes réductions cumulées |
 | `Upgrades` | La liste de **tous** les upgrades du jeu. Un upgrade absent de cette liste n'a aucun effet. |
 | `Use Save File` | À décocher pour que chaque Play reparte de zéro |
+
+**Comment le score est calculé :**
+- Score par tour = (base + bonus « Score/tour ») × (1 + bonus « Score × »)
+- Score d'un tour = score par tour × (1 + bonus parfait + bonus série + pièces × bonus pièce), plus la prime de record si tu bats ton record
+- Tour d'un clone = score par tour × multiplicateur des clones (pour le champion : son multiplicateur)
 
 ### Mouvement : `Data/Config/PlayerMovement` (Tools → Game → Config du mouvement)
 Vitesse, accélération, hauteur de saut, gravité, glissade au mur, wall jump, dash…
@@ -44,16 +55,48 @@ Chaque upgrade est un asset :
 |---|---|
 | `Id` | Identifiant unique utilisé par la sauvegarde. Ne le change pas après l'avoir créé. |
 | `Display Name` | Texte affiché sur la boîte |
-| `Effect` | Ce que fait l'upgrade : score par tour, +clone, multiplicateur des clones, wall jump, dash, vitesse |
+| `Effect` | Ce que fait l'upgrade (voir le tableau ci-dessous) |
 | `Value Per Level` | Valeur ajoutée à chaque niveau acheté |
-| `Base Cost` / `Cost Growth` | Prix du niveau n = `Base Cost × Cost Growth^n`, arrondi |
-| `Max Level` | Niveau maximum (0 = illimité) |
+| `Base Cost` / `Cost Growth` | Prix du niveau n = `Base Cost × Cost Growth^n`, arrondi, puis réduit par « Négociateur » |
+| `Max Level` | Nombre d'achats maximum (0 = illimité) |
 
-**Créer un nouvel upgrade :**
-1. Clic droit dans `Data/Upgrades`, puis **Create → Game → Upgrade**.
+**Les upgrades fournis.** La boutique du niveau 1 ne vend que Score/tour, +1 Clone et Wall jump. Les autres sont prêts à être vendus ailleurs.
+
+| Upgrade | Effect | Limite | Ce que donne chaque niveau |
+|---|---|---|---|
+| Score/tour | `ScorePerLap` | ∞ | +5 score par tour |
+| Score × | `ScoreMultiplier` | ∞ | +10 % de score par tour |
+| Tour parfait | `PerfectLapBonus` | 5 | +10 % pour un tour sans mort (jusqu'à +50 %) |
+| Prime de record | `RecordBonus` | 5 | Battre son record rapporte +1× le score par tour (jusqu'à 5×) |
+| Série | `StreakBonus` | 5 | Plafond de série +10 % (jusqu'à +50 %). Chaque tour sans mort d'affilée ajoute +5 %, et une mort remet à 0. |
+| Négociateur | `PriceDiscount` | 5 | −5 % sur tous les prix (jusqu'à −25 %) |
+| Revenu hors ligne | `OfflineIncome` | 5 | Les clones gagnent 10 % de leur gain normal quand le jeu est fermé (jusqu'à 50 %), sur 8 h max |
+| Pièces bonus | `Coins` | 5 | +1 pièce sur la boucle. Chaque pièce ramassée donne +20 % au tour. |
+| Aimant | `MagnetRange` | 2 | Attire les pièces dans un rayon de 2.5, puis de 5 |
+| +1 Clone | `AddClone` | ∞ | +1 clone |
+| Clones × | `CloneMultiplier` | ∞ | +0.05× du score par tour pour chaque clone |
+| Clones rapides | `CloneSpeed` | 5 | Les clones rejouent 10 % plus vite (jusqu'à +50 %) |
+| Clone champion | `ChampionClone` | 1 | Un clone doré qui rapporte 100 % du score par tour |
+| Wall jump | `UnlockWallJump` | 1 | Saut depuis un mur |
+| Dash | `UnlockDash` | 1 | Dash horizontal |
+| Vitesse | `MoveSpeed` | 5 | +0.5 de vitesse de course |
+| Saut en l'air | `AirJump` | 2 | Niveau 1 : double saut. Niveau 2 : triple saut. |
+| Dash +1 | `ExtraDash` | 2 | +1 dash avant de toucher le sol ou un mur |
+| Dash 8 directions | `DirectionalDash` | 1 | Le dash suit la direction tenue (↑, ↓, diagonales) |
+| Grip renforcé | `WallGrip` | 2 | Niveau 1 : glissade 2× plus lente. Niveau 2 : on reste accroché. |
+| Planer | `Glide` | 1 | Maintenir Espace en tombant ralentit la chute |
+| Super saut | `JumpHeight` | 5 | +0.2 de hauteur de saut ⚠️ peut casser le niveau |
+| Seconde chance | `Shield` | 5 | +1 coup absorbé par tour. Le tour reste « sans mort » et peut donc devenir un record. La chute dans le vide tue quand même. |
+| Respawn rapide | `FastRespawn` | 2 | Niveau 1 : réapparition 2× plus rapide. Niveau 2 : instantanée. |
+| Porte de raccourci | `Unlock` | 1 | Ouvre les portes `Door_Shortcut` du niveau |
+
+**Créer un nouvel upgrade (avec un effet existant) :**
+1. Clic droit dans `Data/Upgrades`, puis **Create → Game → Upgrade**. Tu peux aussi dupliquer un upgrade existant avec Ctrl+D.
 2. Remplis ses valeurs, avec un `Id` unique.
 3. Ajoute-le à la liste `Upgrades` du **GameConfig**.
 4. Pour le vendre, place une boîte dans le niveau (voir section 3).
+
+> 🧪 **Tester sans farmer** : pendant le Play, ouvre **Tools → Game → Debug des upgrades**. Tu peux t'y donner du score et régler gratuitement le niveau de chaque upgrade.
 
 ---
 
@@ -70,6 +113,8 @@ Si tu modifies un prefab, **tous** ses exemplaires dans la scène changent.
 | `World/Gate_Start` | Ligne de départ | **Un seul** par niveau |
 | `World/Gate_Finish` | Ligne d'arrivée | **Une seule** par niveau. Place-la pour qu'on ne puisse pas l'atteindre sans finir la boucle. |
 | `Shop/UpgradeBox` | Boîte de la boutique | Fais-la glisser dans la scène, puis glisse un asset d'upgrade dans son champ `Upgrade` |
+| `World/Coin` | Pièce (upgrade « Pièces bonus ») | Règle son champ `Order` : la pièce n°1 apparaît au niveau 1 de l'upgrade, la n°2 au niveau 2, etc. Le niveau d'exemple en contient 5. |
+| `World/Door_Shortcut` | Porte qui disparaît une fois l'upgrade acheté | Place-la pour bloquer un raccourci. Son composant `Upgrade Unlockable` indique l'upgrade qui l'ouvre (par défaut « Porte de raccourci »). Tu peux aussi l'utiliser pour faire **apparaître** des objets (champ `Active When Unlocked`). |
 
 **Règles pour que le niveau fonctionne :**
 - Tout se joue sur le plan **Z = 0**. Garde la position Z de tes objets à 0.
@@ -117,3 +162,44 @@ Si tu modifies un prefab, **tous** ses exemplaires dans la scène changent.
 - `UI/` : interface (HUD)
 
 Les tests automatiques sont dans `Assets/_Project/Tests`. Pour les lancer : **Window → General → Test Runner → EditMode → Run All**.
+
+---
+
+## 6. Créer un effet ou une mécanique vraiment nouvelle (avec du code)
+
+Quand aucun `Effect` existant ne convient, il faut un peu de code. C'est toujours le même schéma en 4 étapes.
+Exemple : un upgrade **« Dash plus long »** qui allonge la durée du dash de 0.03 s par niveau.
+
+**Étape 1 : déclarer l'effet** dans `Incremental/UpgradeDefinition.cs`. Ajoute une ligne **à la fin** de la liste `UpgradeEffect`, juste après le dernier effet, avec le numéro suivant :
+```csharp
+[Tooltip("+valeur secondes à la durée du dash.")]
+DashDuration = 25,
+```
+> ⚠️ Toujours à la fin : les assets enregistrent l'effet par son numéro. Insérer au milieu changerait l'effet de tous les upgrades existants.
+
+**Étape 2 : calculer sa valeur** dans `Incremental/Progression.cs`, dans la partie « Mouvement / survie ». `Sum(effet)` additionne `Value Per Level × niveau` de tous les upgrades qui ont cet effet :
+```csharp
+public float DashDurationBonus => (float)Sum(UpgradeEffect.DashDuration);
+```
+
+**Étape 3 : le donner au joueur.** Ajoute un champ dans `Player/PlayerStats.cs` :
+```csharp
+public float dashDurationBonus;
+```
+puis, dans `Core/GameManager.cs`, méthode `ApplyUpgrades()`, dans le bloc `if (playerStats != null)` :
+```csharp
+playerStats.dashDurationBonus = p.DashDurationBonus;
+```
+
+**Étape 4 : coder la mécanique** dans `Player/PlayerController.cs`. Là où le dash démarre :
+```csharp
+_dashEndTime = now + Cfg.dashDuration + _stats.dashDurationBonus;
+```
+
+Il ne reste qu'à créer l'asset d'upgrade avec `Effect = DashDuration` (section 2) et à l'ajouter au GameConfig.
+
+**Pour un effet d'économie** (qui ne touche pas au joueur), seules les étapes 1 et 2 servent. Utilise ensuite ta valeur dans la formule de score de `Progression.RegisterLap()`.
+
+**Pour une mécanique de niveau** (un objet qui apparaît, une porte…), pas besoin de code : utilise le composant `Upgrade Unlockable` avec un upgrade d'effet `Unlock`.
+
+> 💡 Les upgrades existants sont de bons modèles. Cherche par exemple `AirJump` dans le code pour voir les 4 étapes d'une vraie mécanique (dans `Progression`, `GameManager`, `PlayerAbilities` et `PlayerController`).

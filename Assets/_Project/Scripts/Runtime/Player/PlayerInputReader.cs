@@ -10,6 +10,7 @@ namespace Game.Player
     public sealed class PlayerInputReader : IDisposable
     {
         readonly InputAction _move;
+        readonly InputAction _vertical;
         readonly InputAction _jump;
         readonly InputAction _dash;
 
@@ -22,11 +23,17 @@ namespace Game.Player
             _move.AddBinding("<Gamepad>/leftStick/x");
             _move.AddBinding("<Gamepad>/dpad/x");
 
+            // Haut/bas : sert à orienter le dash directionnel.
+            _vertical = new InputAction("Vertical", InputActionType.Value);
+            AddAxis(_vertical, "<Keyboard>/s", "<Keyboard>/z");
+            AddAxis(_vertical, "<Keyboard>/s", "<Keyboard>/w");
+            AddAxis(_vertical, "<Keyboard>/downArrow", "<Keyboard>/upArrow");
+            _vertical.AddBinding("<Gamepad>/leftStick/y");
+            _vertical.AddBinding("<Gamepad>/dpad/y");
+
+            // Saut sur Espace uniquement au clavier : Haut sert à viser le dash.
             _jump = new InputAction("Jump", InputActionType.Button);
             _jump.AddBinding("<Keyboard>/space");
-            _jump.AddBinding("<Keyboard>/z");
-            _jump.AddBinding("<Keyboard>/w");
-            _jump.AddBinding("<Keyboard>/upArrow");
             _jump.AddBinding("<Gamepad>/buttonSouth");
 
             _dash = new InputAction("Dash", InputActionType.Button);
@@ -40,16 +47,18 @@ namespace Game.Player
             action.AddCompositeBinding("1DAxis").With("Negative", negative).With("Positive", positive);
 
         public float MoveX => _move.ReadValue<float>();
+        public float MoveY => _vertical.ReadValue<float>();
         public bool JumpPressedThisFrame => _jump.WasPressedThisFrame();
         public bool JumpHeld => _jump.IsPressed();
         public bool DashPressedThisFrame => _dash.WasPressedThisFrame();
 
-        public void Enable() { _move.Enable(); _jump.Enable(); _dash.Enable(); }
-        public void Disable() { _move.Disable(); _jump.Disable(); _dash.Disable(); }
+        public void Enable() { _move.Enable(); _vertical.Enable(); _jump.Enable(); _dash.Enable(); }
+        public void Disable() { _move.Disable(); _vertical.Disable(); _jump.Disable(); _dash.Disable(); }
 
         public void Dispose()
         {
             _move.Dispose();
+            _vertical.Dispose();
             _jump.Dispose();
             _dash.Dispose();
         }

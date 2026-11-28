@@ -7,16 +7,19 @@ namespace Game.Incremental
 {
     /// <summary>
     /// Fait apparaître les clones : des fantômes qui rejouent en boucle le meilleur tour du joueur,
-    /// décalés dans le temps. Chaque tour terminé par un clone rapporte ScorePerLap × CloneMultiplier.
+    /// décalés dans le temps. Chaque tour terminé par un clone rapporte ScorePerLap × CloneMultiplier
+    /// (clone champion : ScorePerLap × multiplicateur champion). L'upgrade "Accélérateur" les fait rejouer plus vite.
     /// Après un nouveau record, chaque clone passe au nouveau trajet à la fin de son tour en cours.
     ///
-    /// Apparence : prefab Assets/_Project/Prefabs/Characters/Clone (pivot = pieds du personnage).
-    /// Le clone n'a pas de collider : il ne touche rien et ne meurt pas.
+    /// Apparence : prefabs Assets/_Project/Prefabs/Characters/Clone et Clone_Champion (origine = pieds).
+    /// Un clone n'a pas de collider actif : il ne touche rien et ne meurt pas.
     /// </summary>
     public class CloneManager : MonoBehaviour
     {
         [Tooltip("Prefab instancié pour chaque clone. Son origine correspond aux pieds du joueur.")]
         [SerializeField] GameObject clonePrefab;
+        [Tooltip("Prefab du clone champion (upgrade 'Clone champion'). S'il est vide, le prefab normal est utilisé.")]
+        [SerializeField] GameObject championPrefab;
 
         class Ghost
         {
@@ -24,9 +27,11 @@ namespace Game.Incremental
             public SpriteRenderer[] renderers;
             public LapRecording recording;
             public float time;
+            public bool champion;
         }
 
         readonly List<Ghost> _ghosts = new();
+        Ghost _champion;
 
         void Update()
         {
@@ -36,21 +41,43 @@ namespace Game.Incremental
 
             int desired = progression.ActiveCloneCount;
             if (desired != _ghosts.Count) Rebuild(desired, progression.BestLap);
+            UpdateChampion(progression);
 
-            foreach (var g in _ghosts)
+            float dt = Time.deltaTime * progression.CloneSpeedFactor;
+            foreach (var g in _ghosts) Advance(g, dt, gm);
+            if (_champion != null) Advance(_champion, dt, gm);
+        }
+
+        static void Advance(Ghost g, float dt, GameManager gm)
+        {
+            var best = gm.Progression.BestLap;
+            g.time += dt;
+            if (g.time >= g.recording.Duration)
             {
-                g.time += Time.deltaTime;
-                if (g.time >= g.recording.Duration)
+                g.time -= g.recording.Duration;
+                gm.AddCloneLapScore(g.champion);
+                if (g.recording != best)
                 {
-                    g.time -= g.recording.Duration;
-                    gm.AddCloneLapScore();
-                    if (g.recording != progression.BestLap)
-                    {
-                        g.recording = progression.BestLap;
-                        g.time = Mathf.Min(g.time, g.recording.Duration);
-                    }
+                    g.recording = best;
+                    g.time = Mathf.Min(g.time, g.recording.Duration);
                 }
-                Pose(g);
+            }
+            Pose(g);
+        }
+
+        void UpdateChampion(Progression p)
+        {
+            if (p.ChampionActive && _champion == null)
+            {
+                _champion = CreateGhost(championPrefab != null ? championPrefab : clonePrefab, "Clone_Champion");
+                _champion.champion = true;
+                _champion.recording = p.BestLap;
+                _champion.time = p.BestLap.Duration * 0.5f; // à l'opposé du premier clone
+            }
+            else if (!p.ChampionActive && _champion != null)
+            {
+                Destroy(_champion.transform.gameObject);
+                _champion = null;
             }
         }
 
@@ -63,7 +90,7 @@ namespace Game.Incremental
                 _ghosts.RemoveAt(_ghosts.Count - 1);
             }
             while (_ghosts.Count < count)
-                _ghosts.Add(CreateGhost(_ghosts.Count));
+                _ghosts.Add(CreateGhost(clonePrefab, $"Clone_{_ghosts.Count:00}"));
 
             // Répartit les clones à intervalles réguliers sur la boucle.
             for (int i = 0; i < _ghosts.Count; i++)
@@ -73,12 +100,12 @@ namespace Game.Incremental
             }
         }
 
-        Ghost CreateGhost(int index)
+        Ghost CreateGhost(GameObject prefab, string name)
         {
             GameObject go;
-            if (clonePrefab != null)
+            if (prefab != null)
             {
-                go = Instantiate(clonePrefab, transform);
+                go = Instantiate(prefab, transform);
             }
             else
             {
@@ -86,7 +113,7 @@ namespace Game.Incremental
                 go = new GameObject();
                 go.transform.SetParent(transform, false);
             }
-            go.name = $"Clone_{index:00}";
+            go.name = name;
 
             // Un clone ne doit jamais interagir avec le niveau.
             foreach (var c in go.GetComponentsInChildren<Collider>()) c.enabled = false;

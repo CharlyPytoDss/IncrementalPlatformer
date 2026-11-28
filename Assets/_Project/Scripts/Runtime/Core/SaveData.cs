@@ -15,10 +15,13 @@ namespace Game.Core
     [Serializable]
     public class SaveData
     {
-        public int version = 1;
+        public int version = 2;
         public double score;
         public double totalScoreEarned;
         public int lapsCompleted;
+        public int streak;
+        /// <summary>Date de la sauvegarde (DateTime.UtcNow.Ticks), pour le revenu hors ligne.</summary>
+        public long savedAtUtcTicks;
         public List<UpgradeLevelEntry> upgrades = new();
         public float bestLapTime = -1f;
         public LapRecording bestLap;

@@ -7,7 +7,14 @@ namespace Game.Incremental
 {
     /// <summary>
     /// Toute la logique "incrémentale", sans dépendance à la scène (testable en EditMode) :
-    /// score, niveaux d'upgrades, valeurs calculées, meilleur tour.
+    /// score, niveaux d'upgrades, valeurs calculées, meilleur tour, série, revenu hors ligne.
+    ///
+    /// Formules :
+    ///   ScorePerLap      = (base + Σ ScorePerLap) × (1 + Σ ScoreMultiplier)
+    ///   Score d'un tour  = ScorePerLap × (1 + bonus parfait + bonus série + pièces × bonus pièce)
+    ///                      + (nouveau record ? RecordBonus × ScorePerLap : 0)
+    ///   Tour d'un clone  = ScorePerLap × CloneMultiplier   (champion : ScorePerLap × ChampionMultiplier)
+    ///   Prix             = arrondi(prix de base × (1 − réduction))
     /// </summary>
     public class Progression
     {
@@ -17,9 +24,18 @@ namespace Game.Incremental
         public double BaseScorePerLap { get; }
         public double BaseCloneMultiplier { get; }
 
+        // Réglages (GameConfig)
+        public double StreakStepPerLap { get; set; } = 0.05;
+        public double CoinScoreBonus { get; set; } = 0.2;
+        public double ChampionCloneMultiplier { get; set; } = 1.0;
+        public float OfflineMaxHours { get; set; } = 8f;
+        public double MaxPriceDiscount { get; set; } = 0.9;
+
         public double Score { get; private set; }
         public double TotalScoreEarned { get; private set; }
         public int LapsCompleted { get; private set; }
+        /// <summary>Nombre de tours sans mort d'affilée.</summary>
+        public int Streak { get; private set; }
         public float BestLapTime { get; private set; } = -1f;
         public LapRecording BestLap { get; private set; }
         /// <summary>Incrémenté à chaque nouveau record (les clones s'en servent pour changer de trajet).</summary>
@@ -37,12 +53,23 @@ namespace Game.Incremental
             BaseCloneMultiplier = baseCloneMultiplier;
         }
 
+        public static Progression FromConfig(GameConfig c) =>
+            new(c.upgrades, c.baseScorePerLap, c.baseCloneMultiplier)
+            {
+                StreakStepPerLap = c.streakStepPerLap,
+                CoinScoreBonus = c.coinScoreBonus,
+                ChampionCloneMultiplier = c.championCloneMultiplier,
+                OfflineMaxHours = c.offlineMaxHours,
+                MaxPriceDiscount = c.maxPriceDiscount,
+            };
+
         // ---------------------------------------------------------------- Upgrades
 
         public int GetLevel(UpgradeDefinition def) =>
             def != null && _levels.TryGetValue(def.id, out int lvl) ? lvl : 0;
 
-        public double GetCost(UpgradeDefinition def) => def.CostForLevel(GetLevel(def));
+        public double PriceDiscount => Math.Min(Sum(UpgradeEffect.PriceDiscount), MaxPriceDiscount);
+        public double GetCost(UpgradeDefinition def) => Math.Round(def.CostForLevel(GetLevel(def)) * (1 - PriceDiscount));
         public bool IsMaxed(UpgradeDefinition def) => def.IsMaxed(GetLevel(def));
         public bool CanBuy(UpgradeDefinition def) => def != null && !IsMaxed(def) && Score >= GetCost(def);
 
@@ -54,30 +81,82 @@ namespace Game.Incremental
             return true;
         }
 
-        double Sum(UpgradeEffect effect)
+        /// <summary>Debug : fixe directement le niveau d'un upgrade (gratuit).</summary>
+        public void SetLevel(UpgradeDefinition def, int level)
+        {
+            if (def == null) return;
+            if (def.maxLevel > 0) level = Math.Min(level, def.maxLevel);
+            if (level <= 0) _levels.Remove(def.id);
+            else _levels[def.id] = level;
+        }
+
+        public double Sum(UpgradeEffect effect)
         {
             double total = 0;
             foreach (var u in _upgrades)
                 if (u.effect == effect)
-                    total += u.valuePerLevel * GetLevel(u);
+                    // Arrondi : 0.1f vaut 0.10000000149 en double ; on retrouve la valeur saisie dans l'Inspector.
+                    total += Math.Round((double)u.valuePerLevel, 6) * GetLevel(u);
             return total;
         }
 
-        // ---------------------------------------------------------------- Valeurs calculées
+        int SumInt(UpgradeEffect effect) => (int)Math.Round(Sum(effect));
+        static float Clamp01(double v) => (float)Math.Max(0, Math.Min(1, v));
 
-        public double ScorePerLap => BaseScorePerLap + Sum(UpgradeEffect.ScorePerLap);
-        public int CloneCount => (int)Math.Round(Sum(UpgradeEffect.AddClone));
+        // ---------------------------------------------------------------- Économie
+
+        public double ScoreMultiplier => 1 + Sum(UpgradeEffect.ScoreMultiplier);
+        public double ScorePerLap => (BaseScorePerLap + Sum(UpgradeEffect.ScorePerLap)) * ScoreMultiplier;
+        public double PerfectLapBonus => Sum(UpgradeEffect.PerfectLapBonus);
+        public double RecordBonusFactor => Sum(UpgradeEffect.RecordBonus);
+        public double StreakCap => Sum(UpgradeEffect.StreakBonus);
+        /// <summary>Bonus de série pour une série de n tours (0.15 = +15 %).</summary>
+        public double StreakBonusFor(int streak) => Math.Min(Math.Max(0, streak) * StreakStepPerLap, StreakCap);
+        public double CurrentStreakBonus => StreakBonusFor(Streak);
+        public double OfflineEfficiency => Sum(UpgradeEffect.OfflineIncome);
+        public int CoinCount => SumInt(UpgradeEffect.Coins);
+        public float MagnetRange => (float)Sum(UpgradeEffect.MagnetRange);
+
+        // ---------------------------------------------------------------- Clones
+
+        public int CloneCount => SumInt(UpgradeEffect.AddClone);
         public double CloneMultiplier => BaseCloneMultiplier + Sum(UpgradeEffect.CloneMultiplier);
         public double CloneScorePerLap => ScorePerLap * CloneMultiplier;
+        public bool HasChampionClone => Sum(UpgradeEffect.ChampionClone) > 0;
+        public double ChampionScorePerLap => ScorePerLap * ChampionCloneMultiplier;
+        /// <summary>Vitesse de lecture des clones (1 = vitesse du joueur).</summary>
+        public float CloneSpeedFactor => 1f + (float)Sum(UpgradeEffect.CloneSpeed);
+
+        bool HasBestLap => BestLap != null && BestLap.Duration > 0.1f;
+        /// <summary>Clones normaux actifs : il faut un meilleur tour enregistré pour qu'ils aient un trajet.</summary>
+        public int ActiveCloneCount => HasBestLap ? CloneCount : 0;
+        public bool ChampionActive => HasBestLap && HasChampionClone;
+
+        public double CloneScorePerSecond
+        {
+            get
+            {
+                if (!HasBestLap) return 0;
+                double perLap = ActiveCloneCount * CloneScorePerLap + (ChampionActive ? ChampionScorePerLap : 0);
+                return perLap * CloneSpeedFactor / BestLap.Duration;
+            }
+        }
+
+        // ---------------------------------------------------------------- Mouvement / survie
+
         public bool HasWallJump => Sum(UpgradeEffect.UnlockWallJump) > 0;
         public bool HasDash => Sum(UpgradeEffect.UnlockDash) > 0;
         public float MoveSpeedBonus => (float)Sum(UpgradeEffect.MoveSpeed);
-
-        /// <summary>Clones actifs : il faut un meilleur tour enregistré pour qu'ils aient un trajet.</summary>
-        public int ActiveCloneCount => BestLap != null && BestLap.Duration > 0.1f ? CloneCount : 0;
-
-        public double CloneScorePerSecond =>
-            ActiveCloneCount == 0 ? 0 : ActiveCloneCount * CloneScorePerLap / BestLap.Duration;
+        public int AirJumps => SumInt(UpgradeEffect.AirJump);
+        public int ExtraDashes => SumInt(UpgradeEffect.ExtraDash);
+        public bool HasDirectionalDash => Sum(UpgradeEffect.DirectionalDash) > 0;
+        /// <summary>Multiplicateur de la vitesse de glissade au mur (1 = normal, 0 = accroché).</summary>
+        public float WallSlideMultiplier => 1f - Clamp01(Sum(UpgradeEffect.WallGrip));
+        public bool HasGlide => Sum(UpgradeEffect.Glide) > 0;
+        public float JumpHeightBonus => (float)Sum(UpgradeEffect.JumpHeight);
+        public int ShieldsPerLap => SumInt(UpgradeEffect.Shield);
+        /// <summary>Multiplicateur du délai de réapparition (1 = normal, 0 = instantané).</summary>
+        public float RespawnDelayMultiplier => 1f - Clamp01(Sum(UpgradeEffect.FastRespawn));
 
         // ---------------------------------------------------------------- Score
 
@@ -88,21 +167,44 @@ namespace Game.Incremental
             TotalScoreEarned += amount;
         }
 
-        /// <summary>Enregistre un tour terminé : ajoute le score, met à jour le record si le tour est propre.</summary>
+        /// <summary>
+        /// Enregistre un tour terminé : calcule le score (avec bonus), met à jour la série et le record.
+        /// </summary>
         public void RegisterLap(LapResult result)
         {
-            result.ScoreGained = ScorePerLap;
-            AddScore(result.ScoreGained);
             LapsCompleted++;
+            Streak = result.Clean ? Streak + 1 : 0;
+            result.Streak = Streak;
 
             bool validRecording = result.Recording != null && result.Recording.IsValid;
-            if (result.Clean && validRecording && (BestLapTime < 0f || result.Time < BestLapTime))
+            result.NewRecord = result.Clean && validRecording && (BestLapTime < 0f || result.Time < BestLapTime);
+
+            double baseScore = ScorePerLap;
+            result.PerfectBonus = result.Clean ? PerfectLapBonus : 0;
+            result.StreakBonus = CurrentStreakBonus;
+            result.CoinBonus = result.CoinsCollected * CoinScoreBonus;
+            result.RecordBonusScore = result.NewRecord ? RecordBonusFactor * baseScore : 0;
+            result.ScoreGained = baseScore * (1 + result.PerfectBonus + result.StreakBonus + result.CoinBonus)
+                                 + result.RecordBonusScore;
+            AddScore(result.ScoreGained);
+
+            if (result.NewRecord)
             {
                 BestLapTime = result.Time;
                 BestLap = result.Recording;
                 BestLapVersion++;
-                result.NewRecord = true;
             }
+        }
+
+        /// <summary>Remet la série à zéro (appelé à la mort du joueur).</summary>
+        public void BreakStreak() => Streak = 0;
+
+        /// <summary>Score gagné hors ligne pour une absence donnée (0 sans l'upgrade ou sans clones).</summary>
+        public double ComputeOfflineIncome(double secondsAway)
+        {
+            if (secondsAway <= 0 || OfflineEfficiency <= 0) return 0;
+            double capped = Math.Min(secondsAway, OfflineMaxHours * 3600.0);
+            return CloneScorePerSecond * capped * OfflineEfficiency;
         }
 
         // ---------------------------------------------------------------- Sauvegarde
@@ -114,6 +216,8 @@ namespace Game.Incremental
                 score = Score,
                 totalScoreEarned = TotalScoreEarned,
                 lapsCompleted = LapsCompleted,
+                streak = Streak,
+                savedAtUtcTicks = DateTime.UtcNow.Ticks,
                 bestLapTime = BestLapTime,
                 bestLap = BestLap,
             };
@@ -130,6 +234,7 @@ namespace Game.Incremental
             Score = data.score;
             TotalScoreEarned = data.totalScoreEarned;
             LapsCompleted = data.lapsCompleted;
+            Streak = data.streak;
             BestLap = data.bestLap != null && data.bestLap.IsValid ? data.bestLap : null;
             BestLapTime = BestLap != null ? data.bestLapTime : -1f;
             BestLapVersion++;

@@ -61,7 +61,9 @@ namespace Game.Editor
         static Sprite _whiteSprite, _characterSprite;
         static TMP_FontAsset _font;
         static GameObject _blockGround, _blockPlatform, _blockWall, _spike, _checkpoint, _gateStartPrefab, _gateFinishPrefab;
-        static GameObject _upgradeBox, _player, _clone, _hud;
+        static GameObject _upgradeBox, _player, _clone, _cloneChampion, _hud, _coin, _door;
+        static Material _coinMat, _doorMat;
+        static readonly List<UpgradeDefinition> _createdUpgrades = new();
 
         public static void Build()
         {
@@ -77,13 +79,15 @@ namespace Game.Editor
             var upgrades = CreateUpgradeAssets();
             var movement = GetOrCreateAsset<PlayerMovementConfig>($"{ConfigDir}/PlayerMovement.asset", _ => { });
             var gameConfig = GetOrCreateAsset<GameConfig>($"{ConfigDir}/GameConfig.asset", c => c.upgrades = new List<UpgradeDefinition>(upgrades));
-            CreatePrefabs(movement);
+            AddNewUpgradesToConfig(gameConfig);
+            CreatePrefabs(movement, upgrades.Find(u => u.id == "shortcut_door"));
             AssetDatabase.SaveAssets();
 
             BuildLighting();
             BuildGeometry();
             int boxes = BuildShop(upgrades.FindAll(u => Array.IndexOf(Level1ShopIds, u.id) >= 0));
             BuildBackground();
+            BuildCoins();
 
             var player = Place(_player, null, new Vector3(-1f, 0.05f, 0f));
             player.name = "Player";
@@ -103,6 +107,11 @@ namespace Game.Editor
             var clones = new GameObject("CloneManager").AddComponent<CloneManager>();
             clones.transform.SetParent(systems);
             SetRef(clones, "clonePrefab", _clone);
+            SetRef(clones, "championPrefab", _cloneChampion);
+
+            var coins = new GameObject("CoinManager").AddComponent<CoinManager>();
+            coins.transform.SetParent(systems);
+            SetRef(coins, "player", player.transform);
 
             BuildCamera(player.transform);
             Place(_hud, null, Vector3.zero).name = "HUD";
@@ -172,6 +181,32 @@ namespace Game.Editor
             Label3D("Label_Controls", labels,
                 "<size=60%>Q/D ou ←/→ : bouger   Espace : sauter (maintenir = plus haut)\nSe plaquer contre un mur : glisser   F9 : effacer la sauvegarde</size>",
                 new Vector3(-10.5f, 1.2f, -2.1f), 4.5f, 1.2f);
+        }
+
+        /// <summary>
+        /// Emplacements des pièces (upgrade "Pièces bonus") : la pièce n°k n'apparaît qu'au niveau k.
+        /// Placées sur des passages un peu risqués pour récompenser la prise de risque.
+        /// </summary>
+        static void BuildCoins()
+        {
+            var group = new GameObject("Coins").transform;
+            Vector3[] spots =
+            {
+                new(6.5f, 1.0f, 0f),   // 1 : sous le shaft, facile
+                new(11.75f, 2.3f, 0f), // 2 : au-dessus des piques A
+                new(18.2f, 2.6f, 0f),  // 3 : au-dessus de la fosse
+                new(32.5f, 3.2f, 0f),  // 4 : dans la tour, entre R1 et R2
+                new(11.5f, 9.3f, 0f),  // 5 : au-dessus des piques du niveau haut
+            };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var c = Place(_coin, group, spots[i]);
+                c.name = $"Coin_{i + 1}";
+                var comp = c.GetComponent<Coin>();
+                comp.order = i + 1;
+                EditorUtility.SetDirty(comp);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(comp);
+            }
         }
 
         static int BuildShop(List<UpgradeDefinition> upgrades)
@@ -249,8 +284,12 @@ namespace Game.Editor
 
         // ================================================================ Prefabs (créés une seule fois)
 
-        static void CreatePrefabs(PlayerMovementConfig movement)
+        static void CreatePrefabs(PlayerMovementConfig movement, UpgradeDefinition doorUpgrade)
         {
+            _coin = GetOrCreatePrefab($"{WorldPrefabs}/Coin.prefab", MakeCoin);
+            _door = GetOrCreatePrefab($"{WorldPrefabs}/Door_Shortcut.prefab", () => MakeDoor(doorUpgrade));
+            _cloneChampion = GetOrCreatePrefab($"{CharacterPrefabs}/Clone_Champion.prefab",
+                () => MakeClone("Clone_Champion", new Color(1f, 0.82f, 0.25f, 0.8f)));
             foreach (var dir in new[] { WorldPrefabs, ShopPrefabs, CharacterPrefabs, UiPrefabs })
                 ProjectBootstrap.EnsureFolder(dir);
 
@@ -263,7 +302,7 @@ namespace Game.Editor
             _gateFinishPrefab = GetOrCreatePrefab($"{WorldPrefabs}/Gate_Finish.prefab", () => MakeGate("Gate_Finish", LapGateType.Finish));
             _upgradeBox = GetOrCreatePrefab($"{ShopPrefabs}/UpgradeBox.prefab", MakeUpgradeBox);
             _player = GetOrCreatePrefab($"{CharacterPrefabs}/Player.prefab", () => MakePlayer(movement));
-            _clone = GetOrCreatePrefab($"{CharacterPrefabs}/Clone.prefab", MakeClone);
+            _clone = GetOrCreatePrefab($"{CharacterPrefabs}/Clone.prefab", () => MakeClone("Clone", new Color(0.45f, 0.85f, 1f, 0.55f)));
             _hud = GetOrCreatePrefab($"{UiPrefabs}/HUD.prefab", MakeHud);
         }
 
@@ -404,15 +443,53 @@ namespace Game.Editor
             return player;
         }
 
-        static GameObject MakeClone()
+        static GameObject MakeCoin()
         {
-            var root = new GameObject("Clone");
+            var root = new GameObject("Coin");
+            var col = root.AddComponent<SphereCollider>();
+            col.isTrigger = true;
+            col.radius = 0.4f;
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(root.transform, false);
+            var mesh = Primitive(PrimitiveType.Cylinder, "Mesh", visual.transform, _coinMat);
+            mesh.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            mesh.transform.localScale = new Vector3(0.5f, 0.04f, 0.5f);
+            var coin = root.AddComponent<Coin>();
+            SetRef(coin, "visual", visual);
+            return root;
+        }
+
+        /// <summary>Porte de raccourci : un mur (1 × 3) qui disparaît quand l'upgrade est acheté.</summary>
+        static GameObject MakeDoor(UpgradeDefinition doorUpgrade)
+        {
+            var root = new GameObject("Door_Shortcut");
+            var door = new GameObject("Door");
+            door.transform.SetParent(root.transform, false);
+            door.transform.localPosition = new Vector3(0f, 1.5f, 0f);
+            var col = door.AddComponent<BoxCollider>();
+            col.size = new Vector3(1f, 3f, Depth);
+            var mesh = Primitive(PrimitiveType.Cube, "Mesh", door.transform, _doorMat);
+            mesh.transform.localScale = new Vector3(1f, 3f, Depth);
+
+            var unlock = root.AddComponent<UpgradeUnlockable>();
+            unlock.Upgrade = doorUpgrade;
+            var so = new SerializedObject(unlock);
+            var locked = so.FindProperty("activeWhenLocked");
+            locked.arraySize = 1;
+            locked.GetArrayElementAtIndex(0).objectReferenceValue = door;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return root;
+        }
+
+        static GameObject MakeClone(string name, Color color)
+        {
+            var root = new GameObject(name);
             var visual = new GameObject("Visual");
             visual.transform.SetParent(root.transform, false);
             visual.transform.localPosition = new Vector3(0f, 0f, 0.3f); // légèrement derrière le joueur
             var sr = visual.AddComponent<SpriteRenderer>();
             sr.sprite = _characterSprite;
-            sr.color = new Color(0.45f, 0.85f, 1f, 0.55f);
+            sr.color = color;
             return root;
         }
 
@@ -431,6 +508,7 @@ namespace Game.Editor
             var clones = UiText("Clones", canvasGo.transform, new Vector2(0, 1), new Vector2(40, -165), new Vector2(1000, 50), 30, TextAlignmentOptions.TopLeft);
             var timer = UiText("Timer", canvasGo.transform, new Vector2(1, 1), new Vector2(-40, -30), new Vector2(500, 80), 64, TextAlignmentOptions.TopRight);
             var best = UiText("Best", canvasGo.transform, new Vector2(1, 1), new Vector2(-40, -110), new Vector2(500, 50), 34, TextAlignmentOptions.TopRight);
+            var status = UiText("Status", canvasGo.transform, new Vector2(1, 1), new Vector2(-40, -160), new Vector2(500, 140), 29, TextAlignmentOptions.TopRight);
             var msg = UiText("Message", canvasGo.transform, new Vector2(0.5f, 1), new Vector2(0, -220), new Vector2(1200, 160), 48, TextAlignmentOptions.Top);
 
             var hud = canvasGo.AddComponent<HUDController>();
@@ -439,6 +517,7 @@ namespace Game.Editor
             SetRef(hud, "clonesText", clones);
             SetRef(hud, "timerText", timer);
             SetRef(hud, "bestText", best);
+            SetRef(hud, "statusText", status);
             SetRef(hud, "messageText", msg);
             return canvasGo;
         }
@@ -448,15 +527,56 @@ namespace Game.Editor
         static List<UpgradeDefinition> CreateUpgradeAssets()
         {
             ProjectBootstrap.EnsureFolder(UpgradesDir);
+            _createdUpgrades.Clear();
+            // Fichier, id, nom affiché, description, effet, valeur/niveau, prix de base, croissance du prix, max (0 = ∞)
             return new List<UpgradeDefinition>
             {
+                // Économie
                 Upgrade("Upgrade_ScorePerLap", "score_per_lap", "Score/tour", "+5 score à chaque tour", UpgradeEffect.ScorePerLap, 5f, 20, 1.55, 0),
-                Upgrade("Upgrade_Clone", "clone", "+1 Clone", "Un fantôme rejoue ton meilleur tour", UpgradeEffect.AddClone, 1f, 60, 2.0, 10),
+                Upgrade("Upgrade_ScoreMultiplier", "score_multiplier", "Score ×", "+10 % de score par tour", UpgradeEffect.ScoreMultiplier, 0.1f, 100, 1.8, 0),
+                Upgrade("Upgrade_PerfectLap", "perfect_lap", "Tour parfait", "+10 % pour un tour sans mort", UpgradeEffect.PerfectLapBonus, 0.1f, 75, 1.9, 5),
+                Upgrade("Upgrade_RecordBonus", "record_bonus", "Prime de record", "Record battu : +1× le score par tour", UpgradeEffect.RecordBonus, 1f, 90, 2.0, 5),
+                Upgrade("Upgrade_Streak", "streak", "Série", "+5 % par tour sans mort d'affilée (max +10 % par niveau)", UpgradeEffect.StreakBonus, 0.1f, 120, 1.9, 5),
+                Upgrade("Upgrade_PriceDiscount", "price_discount", "Négociateur", "−5 % sur tous les prix", UpgradeEffect.PriceDiscount, 0.05f, 150, 2.2, 5),
+                Upgrade("Upgrade_OfflineIncome", "offline_income", "Revenu hors ligne", "Les clones gagnent +10 % hors ligne (8 h max)", UpgradeEffect.OfflineIncome, 0.1f, 200, 2.0, 5),
+                Upgrade("Upgrade_Coins", "coins", "Pièces bonus", "+1 pièce sur la boucle (+20 % du tour)", UpgradeEffect.Coins, 1f, 50, 2.0, 5),
+                Upgrade("Upgrade_Magnet", "magnet", "Aimant", "Attire les pièces (de près, puis de loin)", UpgradeEffect.MagnetRange, 2.5f, 150, 2.5, 2),
+                // Clones
+                Upgrade("Upgrade_Clone", "clone", "+1 Clone", "Un fantôme rejoue ton meilleur tour", UpgradeEffect.AddClone, 1f, 60, 2.0, 0),
                 Upgrade("Upgrade_CloneMultiplier", "clone_multiplier", "Clones ×", "+0.05× du score par tour pour chaque clone", UpgradeEffect.CloneMultiplier, 0.05f, 120, 1.8, 0),
-                Upgrade("Upgrade_MoveSpeed", "move_speed", "Vitesse", "+0.5 vitesse de course", UpgradeEffect.MoveSpeed, 0.5f, 30, 1.6, 8),
+                Upgrade("Upgrade_CloneSpeed", "clone_speed", "Clones rapides", "Les clones rejouent +10 % plus vite", UpgradeEffect.CloneSpeed, 0.1f, 150, 2.0, 5),
+                Upgrade("Upgrade_ChampionClone", "champion_clone", "Clone champion", "Un clone doré qui rapporte 100 % du score par tour", UpgradeEffect.ChampionClone, 1f, 500, 1, 1),
+                // Mouvement
                 Upgrade("Upgrade_WallJump", "wall_jump", "Wall jump", "Saute depuis un mur", UpgradeEffect.UnlockWallJump, 1f, 80, 1, 1),
                 Upgrade("Upgrade_Dash", "dash", "Dash", "Dash horizontal (Maj / X)", UpgradeEffect.UnlockDash, 1f, 150, 1, 1),
+                Upgrade("Upgrade_MoveSpeed", "move_speed", "Vitesse", "+0.5 vitesse de course", UpgradeEffect.MoveSpeed, 0.5f, 30, 1.6, 5),
+                Upgrade("Upgrade_AirJump", "air_jump", "Saut en l'air", "Niv. 1 : double saut. Niv. 2 : triple saut", UpgradeEffect.AirJump, 1f, 200, 3.0, 2),
+                Upgrade("Upgrade_ExtraDash", "extra_dash", "Dash +1", "+1 dash avant de toucher le sol", UpgradeEffect.ExtraDash, 1f, 250, 3.0, 2),
+                Upgrade("Upgrade_DirectionalDash", "directional_dash", "Dash 8 directions", "Le dash suit la direction tenue", UpgradeEffect.DirectionalDash, 1f, 300, 1, 1),
+                Upgrade("Upgrade_WallGrip", "wall_grip", "Grip renforcé", "Niv. 1 : glissade 2× plus lente. Niv. 2 : accroché", UpgradeEffect.WallGrip, 0.5f, 60, 2.5, 2),
+                Upgrade("Upgrade_Glide", "glide", "Planer", "Maintiens Saut en tombant pour planer", UpgradeEffect.Glide, 1f, 180, 1, 1),
+                Upgrade("Upgrade_JumpHeight", "jump_height", "Super saut", "+0.2 de hauteur de saut", UpgradeEffect.JumpHeight, 0.2f, 80, 1.8, 5),
+                // Survie / niveau
+                Upgrade("Upgrade_Shield", "shield", "Seconde chance", "+1 coup absorbé par tour", UpgradeEffect.Shield, 1f, 100, 2.0, 5),
+                Upgrade("Upgrade_FastRespawn", "fast_respawn", "Respawn rapide", "Niv. 1 : 2× plus rapide. Niv. 2 : instantané", UpgradeEffect.FastRespawn, 0.5f, 40, 2.5, 2),
+                Upgrade("Upgrade_ShortcutDoor", "shortcut_door", "Porte de raccourci", "Ouvre les portes de raccourci", UpgradeEffect.Unlock, 1f, 100, 1, 1),
             };
+        }
+
+        /// <summary>
+        /// Ajoute au GameConfig les upgrades que le générateur vient de créer (sinon ils n'auraient aucun effet).
+        /// Les upgrades déjà présents ou retirés volontairement par les étudiants ne sont pas touchés.
+        /// </summary>
+        static void AddNewUpgradesToConfig(GameConfig config)
+        {
+            bool changed = false;
+            foreach (var u in _createdUpgrades)
+            {
+                if (config.upgrades.Contains(u)) continue;
+                config.upgrades.Add(u);
+                changed = true;
+            }
+            if (changed) EditorUtility.SetDirty(config);
         }
 
         static UpgradeDefinition Upgrade(string file, string id, string name, string desc, UpgradeEffect effect,
@@ -464,6 +584,7 @@ namespace Game.Editor
         {
             return GetOrCreateAsset<UpgradeDefinition>($"{UpgradesDir}/{file}.asset", def =>
             {
+                _createdUpgrades.Add(def);
                 def.id = id;
                 def.displayName = name;
                 def.description = desc;
@@ -499,6 +620,8 @@ namespace Game.Editor
             _flag = Mat("M_CheckpointFlag", new Color(0.6f, 0.6f, 0.6f));
             _gateStart = Mat("M_GateStart", new Color(0.3f, 0.9f, 0.4f));
             _gateFinish = Mat("M_GateFinish", new Color(1f, 1f, 1f));
+            _coinMat = Mat("M_Coin", new Color(1f, 0.85f, 0.2f));
+            _doorMat = Mat("M_Door", new Color(0.45f, 0.3f, 0.6f));
         }
 
         static Material Mat(string name, Color color)

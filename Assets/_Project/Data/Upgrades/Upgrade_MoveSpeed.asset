@@ -20,4 +20,4 @@ MonoBehaviour:
   valuePerLevel: 0.5
   baseCost: 30
   costGrowth: 1.6
-  maxLevel: 8
+  maxLevel: 5

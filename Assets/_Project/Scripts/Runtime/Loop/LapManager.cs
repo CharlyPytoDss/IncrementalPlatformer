@@ -1,5 +1,6 @@
 using System;
 using Game.Core;
+using Game.Incremental;
 using Game.Player;
 using UnityEngine;
 
@@ -74,6 +75,7 @@ namespace Game.Loop
             _sampleTimer = 0f;
             _recording = new LapRecording(sampleInterval);
             Sample();
+            if (respawn != null) respawn.RefillShields();
             LapStarted?.Invoke();
         }
 
@@ -84,7 +86,8 @@ namespace Game.Loop
             Sample();
             IsRunning = false;
 
-            var result = new LapResult(CurrentTime, IsClean, _recording);
+            int coins = CoinManager.Instance != null ? CoinManager.Instance.CollectedThisLap : 0;
+            var result = new LapResult(CurrentTime, IsClean, _recording, coins);
             _recording = null;
 
             if (respawn != null) respawn.ResetCheckpointToSpawn();

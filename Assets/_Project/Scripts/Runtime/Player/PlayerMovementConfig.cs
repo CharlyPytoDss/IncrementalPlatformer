@@ -30,10 +30,15 @@ namespace Game.Player
         [Tooltip("Une pression de Saut un peu trop tôt est mémorisée pendant ce délai (secondes).")]
         [Min(0f)] public float inputBufferTime = 0.12f;
 
+        [Tooltip("Hauteur d'un saut en l'air (upgrade 'Saut en l'air').")]
+        [Min(0f)] public float airJumpHeight = 2.0f;
+
         [Header("Gravité")]
         [Tooltip("Multiplicateur de la gravité de Unity (-9.81). Plus haut = saut plus nerveux.")]
         [Min(0.1f)] public float gravityScale = 2.5f;
         [Min(0f)] public float maxFallSpeed = 22f;
+        [Tooltip("Vitesse de chute max en planant (upgrade 'Planer').")]
+        [Min(0f)] public float glideFallSpeed = 2.5f;
 
         [Header("Mur")]
         [Tooltip("Vitesse de glissade quand on se plaque contre un mur.")]
@@ -50,5 +55,7 @@ namespace Game.Player
         [Tooltip("Durée du dash (secondes). Distance ≈ dashSpeed × dashDuration.")]
         [Min(0f)] public float dashDuration = 0.15f;
         [Min(0f)] public float dashCooldown = 0.1f;
+        [Tooltip("Après un dash vers le haut, part de la vitesse verticale conservée (0 = on s'arrête net, 1 = tout).")]
+        [Range(0f, 1f)] public float upDashMomentumKept = 0.4f;
     }
 }

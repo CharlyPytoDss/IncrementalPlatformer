@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Core.GameConfig
   baseScorePerLap: 10
   baseCloneMultiplier: 0.1
+  streakStepPerLap: 0.05
+  coinScoreBonus: 0.2
+  championCloneMultiplier: 1
+  offlineMaxHours: 8
+  maxPriceDiscount: 0.9
   upgrades:
   - {fileID: 11400000, guid: 3655079f8ecf06a4ca68786a6de388dc, type: 2}
   - {fileID: 11400000, guid: 12bab5e5a9142b645a9829e05054266e, type: 2}
@@ -21,5 +26,24 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b643165b064626b478d646dfa6cb39c0, type: 2}
   - {fileID: 11400000, guid: d529fe46413a5184ea17dcc02a2eb4a5, type: 2}
   - {fileID: 11400000, guid: dd1118ef01f9f554cb74b6503de488c5, type: 2}
+  - {fileID: 11400000, guid: 478ad5a2538a7474d99b9dd5b20a3f6e, type: 2}
+  - {fileID: 11400000, guid: 08641b2a611e52b47afcb925b686e91c, type: 2}
+  - {fileID: 11400000, guid: 357ba2daa505a3346b2946206f9681b3, type: 2}
+  - {fileID: 11400000, guid: f5b4372cf597b2742b319b2b513e09ab, type: 2}
+  - {fileID: 11400000, guid: 40f274ba9ec963c4eb0e8ddad238923f, type: 2}
+  - {fileID: 11400000, guid: 7373eded8a8ea3a4f81437a106d17002, type: 2}
+  - {fileID: 11400000, guid: 3371c19ec001888438eb732e340530e4, type: 2}
+  - {fileID: 11400000, guid: f3665772600f53a4cb58686b017b531d, type: 2}
+  - {fileID: 11400000, guid: 7c11231479d299c42b805b0b036296f7, type: 2}
+  - {fileID: 11400000, guid: 7bfbd8aa96ee4de4184a89482a035917, type: 2}
+  - {fileID: 11400000, guid: d744c906dab49ee4886c6fa353c9e7ed, type: 2}
+  - {fileID: 11400000, guid: bdeb1d4c7b8dabc45a8aacaad857fc2c, type: 2}
+  - {fileID: 11400000, guid: 9d96534f03799b3488cd6f82018909fe, type: 2}
+  - {fileID: 11400000, guid: 337b77d217d435041a6659838861ffd5, type: 2}
+  - {fileID: 11400000, guid: 19bbf1e568d3d0043bdc2486cb075960, type: 2}
+  - {fileID: 11400000, guid: b5450f987bccc234398814d8da2ab467, type: 2}
+  - {fileID: 11400000, guid: 5ec4a48cccb6ceb45b9ee145e69677f7, type: 2}
+  - {fileID: 11400000, guid: aaae85e0c31cd98428bacdac802c539c, type: 2}
+  - {fileID: 11400000, guid: 58483d677defda34c82c90cd055d8e3d, type: 2}
   useSaveFile: 1
   autosaveInterval: 15

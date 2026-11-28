@@ -1,11 +1,17 @@
+using System.Text;
 using Game.Core;
+using Game.Incremental;
 using Game.Loop;
+using Game.Player;
 using TMPro;
 using UnityEngine;
 
 namespace Game.UI
 {
-    /// <summary>Affichage du score, du chrono, du record et des clones + messages de fin de tour.</summary>
+    /// <summary>
+    /// Affichage du score, du chrono, du record, des clones et de l'état (série, boucliers, pièces),
+    /// plus les messages de fin de tour et de revenu hors ligne.
+    /// </summary>
     public class HUDController : MonoBehaviour
     {
         [SerializeField] TMP_Text scoreText;
@@ -13,17 +19,26 @@ namespace Game.UI
         [SerializeField] TMP_Text timerText;
         [SerializeField] TMP_Text bestText;
         [SerializeField] TMP_Text clonesText;
+        [Tooltip("Série, boucliers, pièces. S'il est vide, il est créé automatiquement sous le record.")]
+        [SerializeField] TMP_Text statusText;
         [SerializeField] TMP_Text messageText;
         [SerializeField] float messageDuration = 2.5f;
 
         float _messageTimer;
         GameManager _gm;
+        PlayerRespawn _respawn;
+        readonly StringBuilder _sb = new();
 
         void Start()
         {
             _gm = GameManager.Instance;
+            _respawn = FindAnyObjectByType<PlayerRespawn>();
             if (_gm != null) _gm.LapCompleted += OnLapCompleted;
             if (messageText != null) messageText.text = "";
+            EnsureStatusText();
+
+            if (_gm != null && _gm.OfflineIncomeOnStart > 0)
+                ShowMessage($"Pendant ton absence, tes clones ont gagné\n<color=#FFD54A>+{NumberFormat.Format(_gm.OfflineIncomeOnStart)}</color>", 4f);
         }
 
         void OnDestroy()
@@ -31,19 +46,39 @@ namespace Game.UI
             if (_gm != null) _gm.LapCompleted -= OnLapCompleted;
         }
 
-        void OnLapCompleted(LapResult r)
+        void EnsureStatusText()
         {
-            string msg = $"Tour terminé : {NumberFormat.FormatTime(r.Time)}   +{NumberFormat.Format(r.ScoreGained)}";
-            if (r.NewRecord) msg = $"<color=#FFD54A>NOUVEAU RECORD !</color>\n{msg}";
-            else if (!r.Clean) msg += "\n<size=70%>(mort pendant le tour : pas de record)</size>";
-            ShowMessage(msg);
+            if (statusText != null || bestText == null) return;
+            statusText = Instantiate(bestText, bestText.transform.parent);
+            statusText.name = "Status";
+            var rt = statusText.rectTransform;
+            rt.anchoredPosition = bestText.rectTransform.anchoredPosition + new Vector2(0f, -50f);
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, 140f);
+            statusText.fontSize = bestText.fontSize * 0.85f;
         }
 
-        public void ShowMessage(string text)
+        void OnLapCompleted(LapResult r)
+        {
+            _sb.Clear();
+            if (r.NewRecord) _sb.Append("<color=#FFD54A>NOUVEAU RECORD !</color>\n");
+            _sb.Append($"Tour terminé : {NumberFormat.FormatTime(r.Time)}   +{NumberFormat.Format(r.ScoreGained)}");
+
+            _sb.Append("\n<size=65%>");
+            if (r.PerfectBonus > 0) _sb.Append($"Parfait +{r.PerfectBonus:P0}   ");
+            if (r.StreakBonus > 0) _sb.Append($"Série ×{r.Streak} +{r.StreakBonus:P0}   ");
+            if (r.CoinBonus > 0) _sb.Append($"Pièces ×{r.CoinsCollected} +{r.CoinBonus:P0}   ");
+            if (r.RecordBonusScore > 0) _sb.Append($"Prime de record +{NumberFormat.Format(r.RecordBonusScore)}");
+            if (!r.Clean) _sb.Append("(mort pendant le tour : pas de record)");
+            _sb.Append("</size>");
+
+            ShowMessage(_sb.ToString());
+        }
+
+        public void ShowMessage(string text, float duration = -1f)
         {
             if (messageText == null) return;
             messageText.text = text;
-            _messageTimer = messageDuration;
+            _messageTimer = duration > 0f ? duration : messageDuration;
         }
 
         void Update()
@@ -53,7 +88,11 @@ namespace Game.UI
             var lap = LapManager.Instance;
 
             if (scoreText != null) scoreText.text = NumberFormat.Format(p.Score);
-            if (perLapText != null) perLapText.text = $"+{NumberFormat.Format(p.ScorePerLap)} / tour";
+            if (perLapText != null)
+            {
+                string mult = p.ScoreMultiplier > 1.0001 ? $"  <size=75%>(×{p.ScoreMultiplier:0.##})</size>" : "";
+                perLapText.text = $"+{NumberFormat.Format(p.ScorePerLap)} / tour{mult}";
+            }
 
             if (timerText != null)
             {
@@ -64,22 +103,40 @@ namespace Game.UI
 
             if (bestText != null) bestText.text = $"Record : {NumberFormat.FormatTime(p.BestLapTime)}";
 
-            if (clonesText != null)
-            {
-                if (p.CloneCount == 0)
-                    clonesText.text = "";
-                else if (p.ActiveCloneCount == 0)
-                    clonesText.text = $"Clones : {p.CloneCount}  <size=75%>(fais un tour sans mourir pour les activer)</size>";
-                else
-                    clonesText.text =
-                        $"Clones : {p.CloneCount}  ×{p.CloneMultiplier:0.##}   +{NumberFormat.Format(p.CloneScorePerSecond)}/s";
-            }
+            if (clonesText != null) clonesText.text = ClonesLine(p);
+            if (statusText != null) statusText.text = StatusLines(p);
 
             if (_messageTimer > 0f)
             {
                 _messageTimer -= Time.deltaTime;
                 if (_messageTimer <= 0f && messageText != null) messageText.text = "";
             }
+        }
+
+        static string ClonesLine(Progression p)
+        {
+            int total = p.CloneCount + (p.HasChampionClone ? 1 : 0);
+            if (total == 0) return "";
+            string champion = p.HasChampionClone ? " + <color=#FFD54A>champion</color>" : "";
+            if (p.ActiveCloneCount == 0 && !p.ChampionActive)
+                return $"Clones : {p.CloneCount}{champion}  <size=75%>(fais un tour sans mourir pour les activer)</size>";
+            string speed = p.CloneSpeedFactor > 1.0001f ? $"  vitesse ×{p.CloneSpeedFactor:0.##}" : "";
+            return $"Clones : {p.CloneCount}{champion}  ×{p.CloneMultiplier:0.##}{speed}   +{NumberFormat.Format(p.CloneScorePerSecond)}/s";
+        }
+
+        string StatusLines(Progression p)
+        {
+            _sb.Clear();
+            if (p.StreakCap > 0)
+                _sb.Append($"Série : {p.Streak}  (+{p.CurrentStreakBonus:P0} / max {p.StreakCap:P0})\n");
+            if (_respawn != null && _respawn.shieldsPerLap > 0)
+                _sb.Append($"Boucliers : {_respawn.ShieldsLeft}/{_respawn.shieldsPerLap}\n");
+            var coins = CoinManager.Instance;
+            if (coins != null && coins.ActiveCount > 0)
+                _sb.Append($"Pièces : {coins.CollectedThisLap}/{coins.ActiveCount}\n");
+            if (p.PriceDiscount > 0)
+                _sb.Append($"Prix −{p.PriceDiscount:P0}\n");
+            return _sb.ToString();
         }
     }
 }

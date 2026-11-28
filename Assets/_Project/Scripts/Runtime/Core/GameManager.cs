@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Game.Incremental;
 using Game.Loop;
 using Game.Player;
@@ -11,7 +10,7 @@ namespace Game.Core
 {
     /// <summary>
     /// Point central du jeu : possède la <see cref="Progression"/>, applique les upgrades au joueur,
-    /// gère la sauvegarde automatique. Un seul par scène.
+    /// gère la sauvegarde automatique et le revenu hors ligne. Un seul par scène.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour
@@ -30,11 +29,14 @@ namespace Game.Core
         [SerializeField] bool debugResetKey = true;
 
         bool UseSaveFile => config != null && config.useSaveFile;
+        PlayerRespawn _respawn;
         float _autosaveTimer;
         bool _dirty;
         bool _resetting;
 
         public Progression Progression { get; private set; }
+        /// <summary>Score gagné pendant l'absence du joueur (affiché au lancement par le HUD).</summary>
+        public double OfflineIncomeOnStart { get; private set; }
 
         /// <summary>Score, upgrades ou record ont changé.</summary>
         public event Action Changed;
@@ -54,13 +56,22 @@ namespace Game.Core
                 config.useSaveFile = false;
             }
 
-            Progression = new Progression(config.upgrades, config.baseScorePerLap, config.baseCloneMultiplier);
-            if (UseSaveFile) Progression.Load(SaveSystem.Load());
+            Progression = Progression.FromConfig(config);
+            if (UseSaveFile)
+            {
+                var data = SaveSystem.Load();
+                Progression.Load(data);
+                GrantOfflineIncome(data);
+            }
+
+            if (playerStats != null) _respawn = playerStats.GetComponent<PlayerRespawn>();
+            if (_respawn != null) _respawn.Died += OnPlayerDied;
             ApplyUpgrades();
         }
 
         void OnDestroy()
         {
+            if (_respawn != null) _respawn.Died -= OnPlayerDied;
             if (Instance == this) Instance = null;
         }
 
@@ -80,6 +91,20 @@ namespace Game.Core
         void OnApplicationPause(bool paused) { if (paused) Save(); }
         void OnApplicationQuit() => Save();
 
+        void OnPlayerDied()
+        {
+            Progression.BreakStreak();
+            Changed?.Invoke();
+        }
+
+        void GrantOfflineIncome(SaveData data)
+        {
+            if (data == null || data.savedAtUtcTicks <= 0) return;
+            double seconds = (DateTime.UtcNow - new DateTime(data.savedAtUtcTicks, DateTimeKind.Utc)).TotalSeconds;
+            OfflineIncomeOnStart = Progression.ComputeOfflineIncome(seconds);
+            Progression.AddScore(OfflineIncomeOnStart);
+        }
+
         // ---------------------------------------------------------------- API gameplay
 
         public void CompleteLap(LapResult result)
@@ -90,9 +115,10 @@ namespace Game.Core
             Changed?.Invoke();
         }
 
-        public void AddCloneLapScore()
+        /// <summary>Appelé par le CloneManager quand un clone termine un tour.</summary>
+        public void AddCloneLapScore(bool champion = false)
         {
-            double amount = Progression.CloneScorePerLap;
+            double amount = champion ? Progression.ChampionScorePerLap : Progression.CloneScorePerLap;
             Progression.AddScore(amount);
             _dirty = true;
             CloneLapCompleted?.Invoke(amount);
@@ -102,21 +128,58 @@ namespace Game.Core
         public bool TryBuy(UpgradeDefinition def)
         {
             if (!Progression.TryBuy(def)) return false;
-            ApplyUpgrades();
-            Save();
+            OnUpgradesChanged();
             UpgradeBought?.Invoke(def);
-            Changed?.Invoke();
             return true;
         }
 
+        /// <summary>Debug (Tools > Game > Debug) : fixe le niveau d'un upgrade sans le payer.</summary>
+        public void DebugSetLevel(UpgradeDefinition def, int level)
+        {
+            Progression.SetLevel(def, level);
+            OnUpgradesChanged();
+        }
+
+        /// <summary>Debug : ajoute du score gratuitement.</summary>
+        public void DebugAddScore(double amount)
+        {
+            Progression.AddScore(amount);
+            Save();
+            Changed?.Invoke();
+        }
+
+        void OnUpgradesChanged()
+        {
+            ApplyUpgrades();
+            if (_respawn != null) _respawn.RefillShields();
+            Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Recopie les valeurs des upgrades sur les composants du joueur.</summary>
         void ApplyUpgrades()
         {
+            var p = Progression;
             if (playerAbilities != null)
             {
-                playerAbilities.wallJump = Progression.HasWallJump;
-                playerAbilities.dash = Progression.HasDash;
+                playerAbilities.wallJump = p.HasWallJump;
+                playerAbilities.dash = p.HasDash;
+                playerAbilities.airJumps = p.AirJumps;
+                playerAbilities.dashCharges = 1 + p.ExtraDashes;
+                playerAbilities.directionalDash = p.HasDirectionalDash;
+                playerAbilities.wallSlideMultiplier = p.WallSlideMultiplier;
+                playerAbilities.glide = p.HasGlide;
             }
-            if (playerStats != null) playerStats.moveSpeedBonus = Progression.MoveSpeedBonus;
+            if (playerStats != null)
+            {
+                playerStats.moveSpeedBonus = p.MoveSpeedBonus;
+                playerStats.jumpHeightBonus = p.JumpHeightBonus;
+            }
+            if (_respawn != null)
+            {
+                _respawn.shieldsPerLap = p.ShieldsPerLap;
+                _respawn.respawnDelayMultiplier = p.RespawnDelayMultiplier;
+            }
         }
 
         // ---------------------------------------------------------------- Sauvegarde

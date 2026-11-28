@@ -13,6 +13,8 @@ namespace Game.Player
 
         [Tooltip("Bonus de vitesse donné par les upgrades (calculé par le GameManager, lecture seule).")]
         public float moveSpeedBonus;
+        [Tooltip("Bonus de hauteur de saut donné par les upgrades (calculé par le GameManager, lecture seule).")]
+        public float jumpHeightBonus;
 
         PlayerMovementConfig _fallback;
 
@@ -32,5 +34,6 @@ namespace Game.Player
         }
 
         public float MoveSpeed => Config.moveSpeed + moveSpeedBonus;
+        public float JumpHeight => Config.jumpHeight + jumpHeightBonus;
     }
 }

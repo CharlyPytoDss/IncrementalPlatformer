@@ -9,11 +9,13 @@ namespace Game.Player
         Airborne = 1,
         WallSliding = 2,
         Dashing = 3,
+        Gliding = 4,
     }
 
     /// <summary>
     /// Contrôleur de plateforme 2,5D : physique 3D, mouvement verrouillé sur le plan X/Y (Z = 0).
-    /// Mécaniques : course, saut variable, accroche au mur (glissade), wall jump, dash horizontal.
+    /// Mécaniques : course, saut variable, accroche au mur (glissade), wall jump, sauts en l'air,
+    /// dash (horizontal ou 8 directions, plusieurs charges), planer.
     /// Les capacités sont activées via <see cref="PlayerAbilities"/>, les réglages via <see cref="PlayerStats"/>.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
@@ -38,8 +40,10 @@ namespace Game.Player
         float _dashEndTime = float.NegativeInfinity;
         float _dashReadyTime;
         int _lastWallDir;
-        int _dashDir;
-        bool _dashAvailable = true;
+        Vector2 _dashDir;
+        int _dashesLeft = 1;
+        int _airJumpsUsed;
+        bool _wasDashing;
         bool _controlEnabled = true;
         Collider _lastBumped;
         float _lastBumpTime;
@@ -52,6 +56,7 @@ namespace Game.Player
         public bool ControlEnabled => _controlEnabled;
 
         public event Action Jumped;
+        public event Action AirJumped;
         public event Action WallJumped;
         public event Action Dashed;
 
@@ -105,7 +110,7 @@ namespace Game.Player
             if (grounded)
             {
                 _lastGroundedTime = now;
-                _dashAvailable = true;
+                RefillAirResources();
             }
             if (wallDir != 0)
             {
@@ -115,23 +120,29 @@ namespace Game.Player
 
             // --- Dash -----------------------------------------------------------------
             bool dashBuffered = now - _lastDashPressedTime <= Cfg.inputBufferTime;
-            if (_abilities.dash && _dashAvailable && now >= _dashReadyTime && dashBuffered)
+            if (_abilities.dash && _dashesLeft > 0 && now >= _dashReadyTime && dashBuffered)
             {
-                _dashDir = Mathf.Abs(input) > 0.1f ? (int)Mathf.Sign(input) : (FacingLeft ? -1 : 1);
-                if (wallDir != 0 && _dashDir == wallDir) _dashDir = -wallDir; // contre un mur : on dash à l'opposé
+                _dashDir = ComputeDashDirection(input, wallDir);
                 _dashEndTime = now + Cfg.dashDuration;
                 _dashReadyTime = _dashEndTime + Cfg.dashCooldown;
-                _dashAvailable = false;
+                _dashesLeft--;
                 _lastDashPressedTime = float.NegativeInfinity;
-                FacingLeft = _dashDir < 0;
+                if (Mathf.Abs(_dashDir.x) > 0.01f) FacingLeft = _dashDir.x < 0;
                 Dashed?.Invoke();
             }
 
             if (now < _dashEndTime)
             {
                 State = PlayerState.Dashing;
-                _rb.linearVelocity = new Vector3(_dashDir * Cfg.dashSpeed, 0f, 0f);
+                _wasDashing = true;
+                _rb.linearVelocity = new Vector3(_dashDir.x, _dashDir.y, 0f) * Cfg.dashSpeed;
                 return;
+            }
+            if (_wasDashing)
+            {
+                // Fin de dash : on ne garde qu'une partie de l'élan vertical (sinon un dash vers le haut envoie très haut).
+                _wasDashing = false;
+                if (v.y > 0f) v.y *= Cfg.upDashMomentumKept;
             }
 
             // --- Horizontal -----------------------------------------------------------
@@ -144,18 +155,17 @@ namespace Game.Player
             // --- Accroche au mur ------------------------------------------------------
             bool pushingIntoWall = wallDir != 0 && input * wallDir > 0.1f;
             bool sliding = _abilities.wallGrip && pushingIntoWall && v.y <= 0f;
-            if (sliding) _dashAvailable = true;
+            if (sliding) RefillAirResources();
 
-            // --- Saut / wall jump -----------------------------------------------------
+            // --- Saut : sol (avec coyote time) > wall jump > saut en l'air ------------
             bool jumpBuffered = now - _lastJumpPressedTime <= Cfg.inputBufferTime;
             if (jumpBuffered)
             {
                 if (now - _lastGroundedTime <= Cfg.coyoteTime)
                 {
-                    v.y = JumpVelocity(Cfg.jumpHeight);
+                    v.y = JumpVelocity(_stats.JumpHeight);
                     _lastGroundedTime = float.NegativeInfinity;
-                    _lastJumpPressedTime = float.NegativeInfinity;
-                    sliding = false;
+                    ConsumeJump(ref sliding);
                     Jumped?.Invoke();
                 }
                 else if (_abilities.wallJump && now - _lastWallTime <= Cfg.coyoteTime)
@@ -165,9 +175,15 @@ namespace Game.Player
                     _wallJumpLockUntil = now + Cfg.wallJumpControlLock;
                     FacingLeft = _lastWallDir > 0;
                     _lastWallTime = float.NegativeInfinity;
-                    _lastJumpPressedTime = float.NegativeInfinity;
-                    sliding = false;
+                    ConsumeJump(ref sliding);
                     WallJumped?.Invoke();
+                }
+                else if (_airJumpsUsed < _abilities.airJumps && wallDir == 0)
+                {
+                    v.y = JumpVelocity(Cfg.airJumpHeight);
+                    _airJumpsUsed++;
+                    ConsumeJump(ref sliding);
+                    AirJumped?.Invoke();
                 }
             }
 
@@ -175,14 +191,48 @@ namespace Game.Player
             float gravity = Physics.gravity.y * Cfg.gravityScale;
             if (v.y > 0f && !_input.JumpHeld) gravity *= Cfg.jumpCutGravityMultiplier;
             v.y += gravity * dt;
-            float maxFall = sliding ? Cfg.wallSlideSpeed : Cfg.maxFallSpeed;
+
+            bool gliding = _abilities.glide && !grounded && !sliding && v.y < 0f && _input.JumpHeld;
+            float maxFall = sliding ? Cfg.wallSlideSpeed * _abilities.wallSlideMultiplier
+                : gliding ? Cfg.glideFallSpeed
+                : Cfg.maxFallSpeed;
             v.y = Mathf.Max(v.y, -maxFall);
 
             if (v.y > 0f) CheckHeadBump(ref v, dt);
 
             v.z = 0f;
             _rb.linearVelocity = v;
-            State = grounded ? PlayerState.Grounded : sliding ? PlayerState.WallSliding : PlayerState.Airborne;
+            State = grounded ? PlayerState.Grounded
+                : sliding ? PlayerState.WallSliding
+                : gliding ? PlayerState.Gliding
+                : PlayerState.Airborne;
+        }
+
+        void ConsumeJump(ref bool sliding)
+        {
+            _lastJumpPressedTime = float.NegativeInfinity;
+            sliding = false;
+        }
+
+        /// <summary>Recharge les sauts en l'air et les dashs (au sol ou accroché à un mur).</summary>
+        void RefillAirResources()
+        {
+            _airJumpsUsed = 0;
+            _dashesLeft = Mathf.Max(1, _abilities.dashCharges);
+        }
+
+        Vector2 ComputeDashDirection(float inputX, int wallDir)
+        {
+            float x = Mathf.Abs(inputX) > 0.3f ? Mathf.Sign(inputX) : 0f;
+            float y = 0f;
+            if (_abilities.directionalDash)
+            {
+                float inputY = _input.MoveY;
+                y = Mathf.Abs(inputY) > 0.3f ? Mathf.Sign(inputY) : 0f;
+            }
+            if (x == 0f && y == 0f) x = FacingLeft ? -1f : 1f;
+            if (wallDir != 0 && Mathf.Approximately(x, wallDir)) x = -wallDir; // contre un mur : on dash à l'opposé
+            return new Vector2(x, y).normalized;
         }
 
         float JumpVelocity(float height) => Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * Cfg.gravityScale * height);
@@ -259,11 +309,22 @@ namespace Game.Player
             transform.position = position;
             _rb.linearVelocity = Vector3.zero;
             _dashEndTime = float.NegativeInfinity;
-            _dashAvailable = true;
+            _wasDashing = false;
+            RefillAirResources();
             _wallJumpLockUntil = 0f;
             _lastJumpPressedTime = float.NegativeInfinity;
             _lastDashPressedTime = float.NegativeInfinity;
             State = PlayerState.Airborne;
+        }
+
+        /// <summary>Petit rebond vers le haut (utilisé quand un bouclier absorbe un coup).</summary>
+        public void Bounce(float height)
+        {
+            if (_rb == null) return;
+            _dashEndTime = float.NegativeInfinity;
+            var v = _rb.linearVelocity;
+            v.y = JumpVelocity(height);
+            _rb.linearVelocity = v;
         }
     }
 }

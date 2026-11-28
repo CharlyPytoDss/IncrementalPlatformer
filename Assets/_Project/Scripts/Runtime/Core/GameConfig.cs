@@ -18,6 +18,22 @@ namespace Game.Core
         [Tooltip("Part du score par tour gagnée par un clone à chaque tour qu'il termine (0.1 = 10 %).")]
         [Min(0f)] public double baseCloneMultiplier = 0.1;
 
+        [Header("Réglages des upgrades")]
+        [Tooltip("Upgrade 'Série' : bonus ajouté par tour sans mort d'affilée (0.05 = +5 % par tour), jusqu'au plafond acheté.")]
+        [Min(0f)] public double streakStepPerLap = 0.05;
+
+        [Tooltip("Upgrade 'Pièces' : bonus de score du tour pour chaque pièce ramassée (0.2 = +20 %).")]
+        [Min(0f)] public double coinScoreBonus = 0.2;
+
+        [Tooltip("Upgrade 'Clone champion' : part du score par tour gagnée par le clone champion (1 = 100 %).")]
+        [Min(0f)] public double championCloneMultiplier = 1.0;
+
+        [Tooltip("Upgrade 'Revenu hors ligne' : durée maximale d'absence prise en compte (heures).")]
+        [Min(0f)] public float offlineMaxHours = 8f;
+
+        [Tooltip("Réduction de prix maximale, toutes réductions cumulées (0.9 = −90 %).")]
+        [Range(0f, 0.99f)] public float maxPriceDiscount = 0.9f;
+
         [Header("Upgrades")]
         [Tooltip("TOUS les upgrades du jeu, y compris ceux vendus dans d'autres niveaux. " +
                  "Un upgrade absent de cette liste n'a aucun effet, même s'il est acheté.")]

@@ -11,6 +11,9 @@
 - Les **clones** rejouent en boucle le meilleur tour sans mort, décalés dans le temps. Chaque tour de clone rapporte `ScorePerLap × CloneMultiplier` (base 0.1). Après un nouveau record, chaque clone change de trajet à la fin de son tour en cours.
 - La **boutique** est faite de boîtes frappées par en dessous (`UpgradeBox`). Les upgrades sont des ScriptableObjects (`UpgradeDefinition`) : effet + coût `round(base × growth^niveau)`.
 - **Capacités** : saut variable et accroche au mur dès le départ. Wall jump et dash horizontal (1 par saut, rechargé au sol ou au mur) se débloquent.
+- **25 effets d'upgrade** (`UpgradeEffect`) : économie (score ×, tour parfait, prime de record, série, négociateur, revenu hors ligne, pièces, aimant), clones (vitesse, champion), mouvement (sauts en l'air, dashs supplémentaires, dash 8 directions, grip, planer, super saut), survie (bouclier, respawn rapide), `Unlock` (portes via `UpgradeUnlockable`). Les formules sont en tête de `Progression`. Le catalogue (limites et paliers) est dans `GUIDE_ETUDIANTS.md`. **Ajouter les nouveaux effets à la fin de l'enum** : les assets stockent l'effet par son numéro.
+- Contrôles : saut sur **Espace uniquement** au clavier (Z/W/↑ servent à viser le dash 8 directions), dash sur Maj/X.
+- Debug : **Tools → Game → Debug des upgrades** (en Play) pour se donner du score et régler les niveaux gratuitement.
 - Boutique du niveau 1 : **Score/tour, +1 Clone et Wall jump uniquement** (`Level1ShopIds` dans `LevelBuilder`). Les autres upgrades (Dash, Clones ×, Vitesse) existent et sont connus du GameManager, mais seront vendus ailleurs.
 - Le premier niveau doit rester **faisable avec le saut seul**. Les capacités ouvrent des raccourcis (shaft du wall jump, fosse du dash).
 - Durées visées pour le premier niveau : **~30 s en moyenne** au saut seul (~14 s pour un tour parfait) et **~3 s avec le wall jump** (le shaft juste après le départ remonte directement à côté de l'arrivée). Le plan détaillé est en commentaire en tête de `LevelBuilder`.
@@ -19,7 +22,7 @@
 - `Runtime/` → assembly `Game.Runtime`
   - `Player/` : `PlayerController` (mouvement), `PlayerMovementConfig` (asset de réglages), `PlayerStats` (lien vers la config et bonus des upgrades), `PlayerAbilities` (capacités), `PlayerInputReader` (entrées définies en code), `PlayerRespawn`, `PlayerVisual`, `IHeadBumpable`
   - `Loop/` : `LapManager` (chrono et enregistrement), `LapGate` (départ et arrivée), `Checkpoint`, `Hazard`, `LapRecording`, `LapResult`
-  - `Incremental/` : `Progression` (toute la logique d'économie, en C# pur et testable), `UpgradeDefinition`, `UpgradeBox`, `CloneManager`
+  - `Incremental/` : `Progression` (toute la logique d'économie, en C# pur et testable), `UpgradeDefinition`, `UpgradeBox`, `CloneManager`, `Coin` / `CoinManager`, `UpgradeUnlockable`
   - `Core/` : `GameConfig` (asset d'économie), `GameManager` (singleton : possède la Progression, applique les upgrades au joueur, gère la sauvegarde), `SaveSystem` / `SaveData` (JSON dans persistentDataPath), `NumberFormat`
   - `UI/` : `HUDController`
 - `Editor/` → `Game.Editor` : `ProjectBootstrap` (setup URP et dossiers), `LevelBuilder` (génère prefabs et scène d'exemple), `GameMenu` (raccourcis du menu Tools → Game)
