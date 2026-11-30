@@ -12,7 +12,8 @@ Ordre conseillé :
 
 ## 1. Ouvrir le projet
 
-1. Installe **Unity Hub**, puis la version **6000.6.11f1** de Unity. Prends exactement celle-là : une autre version peut abîmer le projet.
+1. Installe **Unity Hub**, puis la version **6000.7.0b11** de Unity. Prends exactement celle-là : une autre version peut abîmer le projet.
+   C'est une version **bêta** (le « b ») : dans Unity Hub, elle se trouve dans **Installs → Install Editor**, onglet **Pre-releases**. Ajoute le module **Android Build Support** au même moment (voir [GUIDE_MOBILE.md](GUIDE_MOBILE.md)).
 2. Dans Unity Hub : **Add → Add project from disk**, puis choisis le dossier du projet. C'est le dossier qui contient `Assets`, `Packages` et `ProjectSettings`.
 3. **La première ouverture prend plusieurs minutes.** Unity reconstruit le dossier `Library`, son cache. C'est normal, ne ferme pas Unity.
 4. Dans la fenêtre **Project**, ouvre `Assets/_Project/Scenes`, puis double-clique sur **Main** (le jeu). La scène **Title** contient l'écran titre : dans le jeu installé, c'est elle qui s'ouvre en premier.

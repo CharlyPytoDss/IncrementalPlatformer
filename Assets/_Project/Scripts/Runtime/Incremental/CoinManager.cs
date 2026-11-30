@@ -35,7 +35,7 @@ namespace Game.Incremental
 
         void Start()
         {
-            _coins.AddRange(FindObjectsByType<Coin>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            _coins.AddRange(FindObjectsByType<Coin>(FindObjectsInactive.Include));
             _coins.Sort((a, b) => a.order.CompareTo(b.order));
             if (LapManager.Instance != null) LapManager.Instance.LapStarted += ResetCoins;
             ResetCoins();

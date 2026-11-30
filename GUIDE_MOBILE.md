@@ -25,7 +25,7 @@ Unity peut simuler un téléphone :
 ## 2. Installer le module Android (une seule fois)
 
 1. Ferme Unity.
-2. Dans **Unity Hub → Installs**, clique sur ⚙ à côté de **6000.6.11f1**, puis **Add modules**.
+2. Dans **Unity Hub → Installs**, clique sur ⚙ à côté de **6000.7.0b11**, puis **Add modules**.
 3. Coche **Android Build Support**, avec ses deux sous-options : **OpenJDK** et **Android SDK & NDK Tools**. Clique sur **Install** et accepte les licences.
 4. Le téléchargement est gros (plusieurs Go) : prévois du temps et de la place.
 
@@ -131,7 +131,7 @@ On modifie un réglage, on relance Play, et on reteste au doigt tout de suite, s
 - **L'image est une vidéo compressée** envoyée par le câble : elle est floue et peut saccader. Ce n'est pas ce que verra le joueur.
 - **La fluidité ne veut rien dire** : c'est le PC qui fait tourner le jeu. Pour juger les performances, fais une vraie build (section 5).
 - **Le son sort du PC**, pas du téléphone.
-- Un **bug du tactile avec Unity Remote** a été signalé sur Unity 6.6. Si les touches ne répondent pas bien, ce n'est pas ton projet : utilise le Device Simulator et la build.
+- Un **bug du tactile avec Unity Remote** existait sur Unity 6.6 ; il est corrigé en 6.7, la version du projet. Si les touches ne répondent quand même pas bien, ce n'est pas ton projet : utilise le Device Simulator et la build.
 
 ---
 

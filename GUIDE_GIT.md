@@ -145,7 +145,7 @@ Si vous débutez, **restez sur `main`** et appliquez les règles de la section 5
 | Après un pull, Unity affiche des erreurs | Attends la fin de l'import. Si les erreurs restent, quelqu'un a pushé un projet cassé : prévenez-vous et revenez au commit précédent (section 7) |
 | « Missing » partout après un pull | Quelqu'un a oublié des fichiers `.meta`, ou a déplacé des fichiers hors de Unity. Il doit commiter les `.meta` manquants |
 | Fichier trop gros refusé | Retire-le du projet (section 4), puis **Undo** le commit et recommence sans lui |
-| Le projet ne s'ouvre plus dans Unity | Vérifie la version de Unity (6000.6.11f1). Sinon, reviens au dernier commit qui marchait |
+| Le projet ne s'ouvre plus dans Unity | Vérifie la version de Unity (6000.7.0b11). Sinon, reviens au dernier commit qui marchait |
 
 ---
 

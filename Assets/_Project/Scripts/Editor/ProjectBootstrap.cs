@@ -55,7 +55,7 @@ namespace Game.Editor
         public static void ImportTmpEssentials()
         {
             if (File.Exists(TmpSettingsPath)) return;
-            AssetDatabase.ImportPackage(TmpEssentialsPackage, false);
+            UnityEditor.AssetPackage.Package.Import(TmpEssentialsPackage, false);
             AssetDatabase.Refresh();
             Debug.Log("[Bootstrap] TMP Essential Resources importées.");
         }

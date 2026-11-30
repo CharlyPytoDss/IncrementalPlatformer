@@ -44,7 +44,7 @@ Leur travail porte surtout sur les visuels, le level design, le game feel et l'�
 
 - **Plateformer incrémental en 2,5D pour mobile Android (paysage)**. Il se joue aussi au clavier et à la manette.
   Personnages et fonds en sprites 2D, monde en 3D, physique 3D sur le plan X/Y.
-- **Unity 6000.6.11f1**, URP. Scènes : `Assets/_Project/Scenes/Title` (écran titre), puis `Main` (le jeu).
+- **Unity 6000.7.0b11**, URP. Scènes : `Assets/_Project/Scenes/Title` (écran titre), puis `Main` (le jeu).
 - **Boucle de jeu** :
   - le joueur fait des tours, de la ligne de départ à la ligne d'arrivée ;
   - chaque tour rapporte un score fixe ;

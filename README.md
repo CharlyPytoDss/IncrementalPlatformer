@@ -2,7 +2,7 @@
 
 Un plateformer où chaque tour de boucle rapporte du score. Avec ce score, tu achètes des upgrades dans des boîtes : clones qui rejouent ton meilleur tour, wall jump, dash, multiplicateurs… Tout se règle **sans code** : configs, upgrades et niveau en prefabs.
 
-- **Unity 6000.6.11f1** (URP), physique 3D, personnages en sprites 2D
+- **Unity 6000.7.0b11** (URP), physique 3D, personnages en sprites 2D
 - **Jeu mobile Android, en paysage**, avec commandes tactiles. Il se joue aussi au clavier et à la manette sur PC.
 - Scènes : `Assets/_Project/Scenes/Title` (écran titre), puis `Main` (le jeu)
 - Menu **Tools → Game** dans Unity : raccourcis vers tous les réglages
