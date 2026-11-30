@@ -85,6 +85,8 @@ Tout est en prefabs dans `Prefabs/UI`. Ouvre-les comme les autres prefabs (voir 
 - La scène **Title** (`Scenes/Title`) contient l'écran titre. Tu peux y ajouter un décor, une image de fond, une musique…
 - Les options du joueur (volumes, commandes) sont gardées sur le téléphone. **Recommencer à zéro**, dans le menu pause, efface la progression mais garde les options.
 - Les éléments placés dans un objet **SafeArea** restent dans la zone visible, même sur un téléphone à encoche. Garde-y tes boutons.
+  Cet objet utilise le composant **Safe Area** fourni par Unity (**Add Component → UI (Canvas) → Safe Area**). Son champ **Edges** choisit les bords à protéger : les quatre par défaut.
+  Pour protéger un nouveau menu, ajoute ce composant sur un objet étiré sur tout le Canvas, et mets tes éléments dedans.
 
 > ⚠️ **Le texte doit être lisible sur un petit écran.** Teste toujours sur un vrai téléphone ou dans le Device Simulator avant de valider une taille de texte ou de bouton. Repère : un bouton fait au moins **1 cm**, soit environ **120 unités** dans les prefabs.
 

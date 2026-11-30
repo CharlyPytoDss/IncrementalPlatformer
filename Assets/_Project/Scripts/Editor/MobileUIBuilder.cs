@@ -210,7 +210,7 @@ namespace Game.Editor
             Stretch(root);
             var safe = Rect("SafeArea", root);
             Stretch(safe);
-            safe.gameObject.AddComponent<Game.UI.SafeArea>();
+            AddSafeArea(safe.gameObject);
 
             // --- Joystick : grande zone tactile invisible (le "stick" qui bouge) + visuels.
             var joyBase = Rect("Joystick", safe);
@@ -275,7 +275,7 @@ namespace Game.Editor
             var menu = canvas.AddComponent<PauseMenu>();
             var safe = Rect("SafeArea", canvas.transform);
             Stretch(safe);
-            safe.gameObject.AddComponent<Game.UI.SafeArea>();
+            AddSafeArea(safe.gameObject);
 
             var pause = Button("PauseButton", safe, new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(120, 100), "II", 50);
 
@@ -317,7 +317,7 @@ namespace Game.Editor
             AddImage(bg, null, new Color(0.1f, 0.12f, 0.2f));
             var safe = Rect("SafeArea", canvas.transform);
             Stretch(safe);
-            safe.gameObject.AddComponent<Game.UI.SafeArea>();
+            AddSafeArea(safe.gameObject);
 
             var main = Rect("MainPanel", safe);
             Stretch(main);
@@ -362,6 +362,19 @@ namespace Game.Editor
         }
 
         // ================================================================ Briques d'interface
+
+        /// <summary>
+        /// Ajoute le composant Safe Area de Unity (UI (Canvas) > Safe Area) : garde ses enfants hors de l'encoche
+        /// et des bords arrondis. Réglé pour le paysage, sur les quatre bords.
+        /// </summary>
+        public static UnityEngine.UI.SafeArea AddSafeArea(GameObject go)
+        {
+            var safe = go.AddComponent<UnityEngine.UI.SafeArea>();
+            safe.ReferenceOrientation = ScreenOrientation.LandscapeLeft;
+            safe.Edges = UnityEngine.UI.SafeArea.SafeAreaMode.Top | UnityEngine.UI.SafeArea.SafeAreaMode.Right
+                         | UnityEngine.UI.SafeArea.SafeAreaMode.Bottom | UnityEngine.UI.SafeArea.SafeAreaMode.Left;
+            return safe;
+        }
 
         static readonly Vector2 Center = new(0.5f, 0.5f);
         static readonly Vector2 BigButton = new(640, 110);
