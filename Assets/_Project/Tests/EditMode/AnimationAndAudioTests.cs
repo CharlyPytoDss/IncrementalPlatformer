@@ -5,79 +5,49 @@ using UnityEngine;
 
 namespace Game.Tests
 {
-    /// <summary>Choix de l'animation selon l'état, animations de secours, et sons.</summary>
+    /// <summary>Choix de l'animation envoyée à l'Animator, vitesse de course, et sons.</summary>
     public class AnimationAndAudioTests
     {
-        SpriteAnimationSet _set;
-        Sprite _a, _b, _c;
-        Texture2D _tex;
-
-        [SetUp]
-        public void SetUp()
-        {
-            _set = ScriptableObject.CreateInstance<SpriteAnimationSet>();
-            _tex = new Texture2D(4, 4);
-            _a = Sprite.Create(_tex, new Rect(0, 0, 4, 4), Vector2.zero);
-            _b = Sprite.Create(_tex, new Rect(0, 0, 4, 4), Vector2.zero);
-            _c = Sprite.Create(_tex, new Rect(0, 0, 4, 4), Vector2.zero);
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            Object.DestroyImmediate(_set);
-            Object.DestroyImmediate(_a);
-            Object.DestroyImmediate(_b);
-            Object.DestroyImmediate(_c);
-            Object.DestroyImmediate(_tex);
-        }
-
         [Test]
         public void Resolve_PicksAnimationFromStateAndVelocity()
         {
-            Assert.AreEqual(CharacterAnim.Idle, _set.Resolve(PlayerState.Grounded, Vector2.zero));
-            Assert.AreEqual(CharacterAnim.Run, _set.Resolve(PlayerState.Grounded, new Vector2(5, 0)));
-            Assert.AreEqual(CharacterAnim.Jump, _set.Resolve(PlayerState.Airborne, new Vector2(0, 3)));
-            Assert.AreEqual(CharacterAnim.Fall, _set.Resolve(PlayerState.Airborne, new Vector2(0, -3)));
-            Assert.AreEqual(CharacterAnim.WallSlide, _set.Resolve(PlayerState.WallSliding, Vector2.down));
-            Assert.AreEqual(CharacterAnim.Dash, _set.Resolve(PlayerState.Dashing, Vector2.right));
-            Assert.AreEqual(CharacterAnim.Glide, _set.Resolve(PlayerState.Gliding, Vector2.down));
+            Assert.AreEqual(CharacterAnim.Idle, CharacterAnimatorDriver.Resolve(PlayerState.Grounded, Vector2.zero));
+            Assert.AreEqual(CharacterAnim.Run, CharacterAnimatorDriver.Resolve(PlayerState.Grounded, new Vector2(5, 0)));
+            Assert.AreEqual(CharacterAnim.Run, CharacterAnimatorDriver.Resolve(PlayerState.Grounded, new Vector2(-5, 0)), "vers la gauche aussi");
+            Assert.AreEqual(CharacterAnim.Jump, CharacterAnimatorDriver.Resolve(PlayerState.Airborne, new Vector2(0, 3)));
+            Assert.AreEqual(CharacterAnim.Fall, CharacterAnimatorDriver.Resolve(PlayerState.Airborne, new Vector2(0, -3)));
+            Assert.AreEqual(CharacterAnim.WallSlide, CharacterAnimatorDriver.Resolve(PlayerState.WallSliding, Vector2.down));
+            Assert.AreEqual(CharacterAnim.Dash, CharacterAnimatorDriver.Resolve(PlayerState.Dashing, Vector2.right));
+            Assert.AreEqual(CharacterAnim.Glide, CharacterAnimatorDriver.Resolve(PlayerState.Gliding, Vector2.down));
         }
 
         [Test]
-        public void EmptyAnimations_FallBackToCloseOnes()
+        public void StateValues_MatchTheAnimatorControllerConditions()
         {
-            _set.idle.frames = new[] { _a };
-            _set.jump.frames = new[] { _b };
-            Assert.AreSame(_set.jump, _set.Get(CharacterAnim.Glide), "Planer → Chute → Saut");
-            Assert.AreSame(_set.idle, _set.Get(CharacterAnim.Dash), "Dash → Course → Immobile");
-            Assert.IsTrue(_set.HasAnyFrame);
+            // Les transitions de Player.controller testent State == ces valeurs : elles ne doivent pas changer.
+            Assert.AreEqual(0, (int)CharacterAnim.Idle);
+            Assert.AreEqual(1, (int)CharacterAnim.Run);
+            Assert.AreEqual(2, (int)CharacterAnim.Jump);
+            Assert.AreEqual(3, (int)CharacterAnim.Fall);
+            Assert.AreEqual(4, (int)CharacterAnim.WallSlide);
+            Assert.AreEqual(5, (int)CharacterAnim.Dash);
+            Assert.AreEqual(6, (int)CharacterAnim.Glide);
         }
 
         [Test]
-        public void FrameAt_LoopsOrHoldsLastFrame()
+        public void RunSpeed_FollowsPlayerSpeed_AndIsClamped()
         {
-            var anim = new SpriteAnimation { frames = new[] { _a, _b, _c }, fps = 10f, loop = true };
-            Assert.AreSame(_a, anim.FrameAt(0f));
-            Assert.AreSame(_b, anim.FrameAt(0.15f));
-            Assert.AreSame(_a, anim.FrameAt(0.31f), "boucle");
-
-            anim.loop = false;
-            Assert.AreSame(_c, anim.FrameAt(5f), "reste sur la dernière image");
+            Assert.AreEqual(1f, CharacterAnimatorDriver.RunSpeedFor(7f, 7f), 1e-5);
+            Assert.AreEqual(1.5f, CharacterAnimatorDriver.RunSpeedFor(-10.5f, 7f), 1e-5);
+            Assert.AreEqual(0.3f, CharacterAnimatorDriver.RunSpeedFor(0.1f, 7f), 1e-5, "minimum");
+            Assert.AreEqual(3f, CharacterAnimatorDriver.RunSpeedFor(100f, 7f), 1e-5, "maximum");
         }
 
         [Test]
-        public void Player_RestartsAnimationWhenStateChanges()
+        public void Driver_WithoutAnimator_DoesNothing()
         {
-            _set.idle.frames = new[] { _a, _b };
-            _set.idle.fps = 10f;
-            _set.run.frames = new[] { _c };
-            var player = new SpriteAnimationPlayer();
-
-            Assert.AreSame(_a, player.Tick(_set, PlayerState.Grounded, Vector2.zero, 0.05f));
-            Assert.AreSame(_b, player.Tick(_set, PlayerState.Grounded, Vector2.zero, 0.1f));
-            Assert.AreSame(_c, player.Tick(_set, PlayerState.Grounded, new Vector2(7, 0), 0.01f));
-            Assert.AreEqual(CharacterAnim.Run, player.Current);
+            var driver = new CharacterAnimatorDriver(null);
+            Assert.DoesNotThrow(() => driver.Apply(PlayerState.Grounded, Vector2.right));
         }
 
         [Test]

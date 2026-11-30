@@ -13,6 +13,8 @@ namespace Game.Incremental
     /// Après un nouveau record, chaque clone passe au nouveau trajet à la fin de son tour en cours.
     ///
     /// Apparence : prefabs Assets/_Project/Prefabs/Characters/Clone et Clone_Champion (origine = pieds).
+    /// Animation : l'Animator du prefab du clone, ou à défaut l'Animator Controller du joueur. Il reçoit les mêmes
+    /// paramètres que celui du joueur (State, SpeedX...), d'après l'état enregistré pendant le meilleur tour.
     /// Un clone n'a pas de collider actif : il ne touche rien et ne meurt pas.
     /// Chaque boucle (niveau) a ses propres clones (upgrades +1 Clone dont le champ Loop vaut cette boucle),
     /// qui rejouent le record de cette boucle. Le clone champion rejoue le niveau 1.
@@ -23,8 +25,6 @@ namespace Game.Incremental
         [SerializeField] GameObject clonePrefab;
         [Tooltip("Prefab du clone champion (upgrade 'Clone champion'). S'il est vide, le prefab normal est utilisé.")]
         [SerializeField] GameObject championPrefab;
-        [Tooltip("Animations des clones. Vide = les mêmes que le joueur (champ Animations de son Player Visual).")]
-        [SerializeField] SpriteAnimationSet cloneAnimations;
 
         class Ghost
         {
@@ -34,7 +34,7 @@ namespace Game.Incremental
             public float time;
             public bool champion;
             public int loop;
-            public readonly SpriteAnimationPlayer anim = new();
+            public CharacterAnimatorDriver animator;
             public Vector2 lastPos;
             public bool hasLastPos;
         }
@@ -42,15 +42,17 @@ namespace Game.Incremental
         /// <summary>Clones de chaque boucle (index = numéro de la boucle).</summary>
         readonly List<List<Ghost>> _ghosts = new();
         Ghost _champion;
-        SpriteAnimationSet _animations;
+        RuntimeAnimatorController _playerController;
+        float _referenceRunSpeed = 7f;
 
         void Start()
         {
-            _animations = cloneAnimations;
-            if (_animations == null)
+            // Les clones sans Animator dans leur prefab reprennent l'Animator Controller du joueur.
+            var visual = FindAnyObjectByType<PlayerVisual>();
+            if (visual != null)
             {
-                var visual = FindAnyObjectByType<PlayerVisual>();
-                if (visual != null) _animations = visual.Animations;
+                _playerController = visual.AnimatorController;
+                _referenceRunSpeed = visual.ReferenceRunSpeed;
             }
         }
 
@@ -150,7 +152,20 @@ namespace Game.Incremental
             // Un clone ne doit jamais interagir avec le niveau.
             foreach (var c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
 
-            return new Ghost { transform = go.transform, renderers = go.GetComponentsInChildren<SpriteRenderer>() };
+            var renderers = go.GetComponentsInChildren<SpriteRenderer>();
+            var animator = go.GetComponentInChildren<Animator>();
+            if (animator == null && _playerController != null && renderers.Length > 0)
+            {
+                // Animator ajouté sur l'objet du sprite : les clips d'exemple animent le Sprite Renderer de cet objet.
+                animator = renderers[0].gameObject.AddComponent<Animator>();
+                animator.runtimeAnimatorController = _playerController;
+            }
+            return new Ghost
+            {
+                transform = go.transform,
+                renderers = renderers,
+                animator = new CharacterAnimatorDriver(animator),
+            };
         }
 
         void Pose(Ghost g, float dt)
@@ -158,20 +173,18 @@ namespace Game.Incremental
             g.recording.Evaluate(g.time, out var pos, out bool facingLeft, out byte state);
             g.transform.position = new Vector3(pos.x, pos.y, 0f);
 
-            Sprite frame = null;
-            if (_animations != null && _animations.HasAnyFrame && dt > 0f)
-            {
-                // Vitesse déduite du déplacement (un saut de position = retour au début du tour : on l'ignore).
-                Vector2 velocity = g.hasLastPos ? (pos - g.lastPos) / dt : Vector2.zero;
-                if (velocity.sqrMagnitude > 60f * 60f) velocity = Vector2.zero;
-                frame = g.anim.Tick(_animations, (PlayerState)state, velocity, dt);
-            }
+            // Vitesse déduite du déplacement (un saut de position = retour au début du tour : on l'ignore).
+            Vector2 velocity = g.hasLastPos && dt > 0f ? (pos - g.lastPos) / dt : Vector2.zero;
+            if (velocity.sqrMagnitude > 60f * 60f) velocity = Vector2.zero;
             g.lastPos = pos;
             g.hasLastPos = true;
 
+            // Même animation que le joueur au même moment de son tour, accélérée avec les clones rapides.
+            var animator = g.animator.Animator;
+            if (animator != null) animator.speed = GameManager.Instance != null ? GameManager.Instance.Progression.CloneSpeedFactor : 1f;
+            g.animator.Apply((PlayerState)state, velocity, _referenceRunSpeed);
+
             foreach (var sr in g.renderers) sr.flipX = facingLeft;
-            // L'animation remplace l'image du premier Sprite Renderer (les autres restent des décorations).
-            if (frame != null && g.renderers.Length > 0) g.renderers[0].sprite = frame;
         }
     }
 }

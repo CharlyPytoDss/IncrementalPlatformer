@@ -172,31 +172,50 @@ Si tu modifies un prefab, **tous** ses exemplaires dans la scène changent.
    - **Pixels Per Unit** : réglé pour que le personnage fasse environ **1.4 unité de haut**. Par exemple, pour une image de 56 px de haut : 56 / 1.4 = **40**.
    - **Filter Mode** : `Point` pour du pixel art
    - Clique sur **Apply**
-3. Pour un personnage **animé**, suis la section « Animations » juste en dessous. Pour une **image fixe** : ouvre le prefab **Player** (Tools → Game → Prefab du joueur), sélectionne `Visual`, **vide le champ `Animations`** du composant **Player Visual**, puis glisse ton sprite dans le champ `Sprite` du **Sprite Renderer**.
-4. Les clones utilisent les mêmes animations que le joueur. Leur couleur semi-transparente se règle dans le champ `Color` du prefab **Clone**.
+3. Pour un personnage **animé**, suis la section « Animations » juste en dessous. Pour une **image fixe** : ouvre le prefab **Player** (Tools → Game → Prefab du joueur), sélectionne `Visual`, **décoche le composant `Animator`**, puis glisse ton sprite dans le champ `Sprite` du **Sprite Renderer**.
+4. Les clones utilisent le même Animator Controller que le joueur. Leur couleur semi-transparente se règle dans le champ `Color` du prefab **Clone**.
 5. La teinte du joueur selon son état (normal, glissade, dash) se règle dans le composant **Player Visual**. Mets du **blanc** pour garder les couleurs d'origine de ton sprite.
 
-### Animations du personnage (sans Animator)
-Les animations sont dans **un seul asset** : **Tools → Game → Animations du joueur** (`Data/Animations/Animations_Joueur`). Les images d'exemple sont dans `Art/Characters/Placeholder`.
+### Animations du personnage (Animator)
+Le personnage est animé avec les outils **standard de Unity**, ceux qu'on utilise en studio :
+- des **clips** d'animation, un par mouvement ;
+- un **Animator Controller**, qui choisit le clip à jouer selon ce que fait le personnage.
 
-| Animation | Quand elle est jouée |
-|---|---|
-| `Idle` | Au sol, immobile |
-| `Run` | Au sol, en courant. Elle accélère avec la vitesse du joueur (option `Scale Run With Speed`). |
-| `Jump` | En l'air, en montant |
-| `Fall` | En l'air, en descendant |
-| `Wall Slide` | En glissant contre un mur |
-| `Dash` | Pendant un dash |
-| `Glide` | En planant |
+Tout est dans `Art/Characters/Animations`. **Tools → Game → Animator du joueur** sélectionne le controller. Les images d'exemple sont dans `Art/Characters/Placeholder`.
 
-Pour mettre tes images :
+**Comment ça marche.** À chaque image, le jeu envoie à l'Animator un paramètre **`State`** qui dit ce que fait le personnage. Chaque état de l'Animator se déclenche quand `State` a sa valeur :
+
+| État (clip) | `State` | Quand |
+|---|---|---|
+| `Idle` (`Player_Idle`) | 0 | Au sol, immobile |
+| `Run` (`Player_Run`) | 1 | Au sol, en courant. Le clip accélère avec la vitesse du joueur (paramètre `RunSpeed`). |
+| `Jump` (`Player_Jump`) | 2 | En l'air, en montant |
+| `Fall` (`Player_Fall`) | 3 | En l'air, en descendant |
+| `WallSlide` (`Player_WallSlide`) | 4 | En glissant contre un mur |
+| `Dash` (`Player_Dash`) | 5 | Pendant un dash |
+| `Glide` (`Player_Glide`) | 6 | En planant |
+
+Le jeu envoie aussi `SpeedX` (vitesse horizontale), `SpeedY` (vitesse verticale, positive en montant) et `Grounded` (au sol). Tu peux t'en servir pour tes propres transitions.
+
+**Remplacer une animation par tes images**
 1. Importe tes images (voir les réglages ci-dessus : **Pivot Bottom**, même **Pixels Per Unit** pour toutes).
    - Si tes images sont sur une **planche** (sprite sheet) : **Sprite Mode = Multiple**, puis **Sprite Editor → Slice**. Clique sur la flèche de la planche dans la fenêtre Project pour voir les images découpées.
-2. Ouvre l'asset d'animations. Pour chaque animation, sélectionne tes images dans la fenêtre Project, dans l'ordre, et **glisse-les sur le mot `Frames`**.
-3. Règle `Fps` (images par seconde) et `Loop` (en boucle, ou bloquée sur la dernière image, pratique pour un saut).
-4. Une animation laissée vide utilise une animation proche. Avec seulement `Idle` et `Run`, ton personnage marche déjà.
+2. Ouvre le prefab **Player** (Tools → Game → Prefab du joueur) et sélectionne l'objet **`Visual`**.
+3. Ouvre la fenêtre **Animation** : **Window → Animation → Animation** (Ctrl+6).
+4. En haut à gauche de cette fenêtre, choisis le clip à remplacer, par exemple `Player_Run`.
+5. Sélectionne les images d'exemple dans la timeline (encadre-les à la souris), puis **Suppr**.
+6. Dans la fenêtre Project, sélectionne **tes** images dans l'ordre, puis **glisse-les dans la timeline**. Unity crée une image clé par sprite.
+7. **Vitesse** : menu **⋮** en haut à droite de la fenêtre Animation, puis **Show Sample Rate**. Règle `Samples` : c'est le nombre d'images par seconde, par exemple 12.
+8. **Boucle** : sélectionne le clip dans la fenêtre Project, puis coche ou décoche **Loop Time** dans l'Inspector. Décoché, l'animation reste bloquée sur la dernière image, ce qui est pratique pour un saut.
+9. Enregistre le prefab (**Ctrl+S**), puis lance **Play**.
 
-> 🎬 **Pour aller plus loin** : le composant **Player Visual** accepte aussi un **Animator** Unity (champ `Animator`). Il reçoit les paramètres `State` (0 Immobile, 1 Course, 2 Saut, 3 Chute, 4 Mur, 5 Dash, 6 Planer), `SpeedX`, `SpeedY` et `Grounded`. Dans ce cas, vide le champ `Animations`.
+**Voir et modifier la logique** : **Window → Animation → Animator** montre les états et leurs transitions (les flèches depuis `Any State`, chacune avec sa condition `State = …`).
+- Pour ajouter une animation (par exemple un atterrissage), crée un état, mets-y ton clip, puis ajoute une transition avec une condition sur les paramètres.
+- Une transition **avec temps de sortie** (Has Exit Time) laisse le clip se finir avant de passer au suivant.
+
+> 🦴 **Pour aller plus loin** : comme tout passe par l'Animator, tu peux changer de technique sans toucher au jeu.
+> - **Animation 2D à os** : les packages **2D Animation** et **PSD Importer** sont déjà installés. Importe ton personnage découpé en calques (`.psb`), crée son squelette, anime-le dans des clips, puis mets ces clips dans les états de l'Animator à la place des clips image par image.
+> - **Personnage 3D** : un modèle 3D avec son Animator et ses clips peut remplacer le sprite. Il reçoit les mêmes paramètres. L'orientation gauche/droite d'un modèle 3D demande une petite adaptation du code (demande à ton enseignant).
 
 ### Sons et musique
 Tout est dans **un seul asset** : **Tools → Game → Sons du jeu** (`Data/Config/GameAudio`, relié au GameConfig). Les sons d'exemple sont dans `Audio/SFX` et `Audio/Music`.
@@ -223,7 +242,7 @@ Tout est dans **un seul asset** : **Tools → Game → Sons du jeu** (`Data/Conf
 ## 5. Où est le code ? (pour aller plus loin)
 
 `Assets/_Project/Scripts/Runtime` :
-- `Player/` : mouvement (`PlayerController`), mort et respawn, visuel et animations (`PlayerVisual`, `SpriteAnimationSet`)
+- `Player/` : mouvement (`PlayerController`), mort et respawn, visuel et animations (`PlayerVisual`, `CharacterAnimation` : paramètres envoyés à l'Animator)
 - `Loop/` : départ et arrivée, chrono, checkpoints, piques, enregistrement des tours
 - `Incremental/` : économie (`Progression`), upgrades, boîtes, clones
 - `Core/` : `GameManager`, sauvegarde, config

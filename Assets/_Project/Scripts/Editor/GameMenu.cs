@@ -22,8 +22,8 @@ namespace Game.Editor
         [MenuItem("Tools/Game/Sons du jeu", priority = 3)]
         static void SelectAudio() => Select($"{Root}/Data/Config/GameAudio.asset");
 
-        [MenuItem("Tools/Game/Animations du joueur", priority = 4)]
-        static void SelectAnimations() => Select($"{Root}/Data/Animations/Animations_Joueur.asset");
+        [MenuItem("Tools/Game/Animator du joueur (animations)", priority = 4)]
+        static void SelectAnimations() => Select($"{Root}/Art/Characters/Animations/Player.controller");
 
         [MenuItem("Tools/Game/Prefabs du niveau", priority = 20)]
         static void SelectWorldPrefabs() => Select($"{Root}/Prefabs/World");

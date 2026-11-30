@@ -3,6 +3,7 @@ using System.IO;
 using Game.Core;
 using Game.Player;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 namespace Game.Editor
@@ -11,18 +12,25 @@ namespace Game.Editor
     /// Crée les sons et les animations d'exemple, et les relie au jeu, sans toucher à la scène :
     ///  - Data/Config/GameAudio.asset (sons provisoires de Audio/SFX et Audio/Music), relié au GameConfig ;
     ///  - Art/Characters/Placeholder/*.png (images d'animation provisoires) ;
-    ///  - Data/Animations/Animations_Joueur.asset, relié au prefab du joueur (les clones l'utilisent aussi).
+    ///  - Art/Characters/Animations : un clip par animation (Player_Idle.anim...) et l'Animator Controller Player.controller
+    ///    (paramètre State → un état par animation), relié aux prefabs Player, Clone et Clone_Champion.
     /// Comme le reste du template : un asset qui existe déjà n'est jamais modifié, un champ déjà rempli est gardé.
     /// </summary>
     public static class TemplateContent
     {
         const string Root = ProjectBootstrap.Root;
         const string ConfigDir = Root + "/Data/Config";
-        const string AnimDir = Root + "/Data/Animations";
+        const string AnimDir = Root + "/Art/Characters/Animations";
+        const string ControllerPath = AnimDir + "/Player.controller";
         const string FramesDir = Root + "/Art/Characters/Placeholder";
         const string SfxDir = Root + "/Audio/SFX";
         const string MusicDir = Root + "/Audio/Music";
         const string PlayerPrefab = Root + "/Prefabs/Characters/Player.prefab";
+        static readonly string[] ClonePrefabs =
+        {
+            Root + "/Prefabs/Characters/Clone.prefab",
+            Root + "/Prefabs/Characters/Clone_Champion.prefab",
+        };
 
         [MenuItem("Tools/Game/Avancé/Créer les sons et animations d'exemple (sans toucher à la scène)", priority = 202)]
         static void Menu()
@@ -30,7 +38,7 @@ namespace Game.Editor
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>($"{ConfigDir}/GameConfig.asset");
             EnsureSoundsAndAnimations(config);
             EditorUtility.DisplayDialog("Sons et animations",
-                "C'est prêt : Tools > Game > Sons du jeu et Tools > Game > Animations du joueur.", "OK");
+                "C'est prêt : Tools > Game > Sons du jeu et Tools > Game > Animator du joueur.", "OK");
         }
 
         /// <summary>Pour la ligne de commande (Unity fermé) : -executeMethod Game.Editor.TemplateContent.RunBatch</summary>
@@ -52,8 +60,9 @@ namespace Game.Editor
                 EditorUtility.SetDirty(config);
             }
 
-            var anims = GetOrCreateAnimations();
-            AssignAnimationsToPlayer(anims);
+            var controller = GetOrCreateAnimatorController();
+            AddAnimator(PlayerPrefab, controller, isPlayer: true);
+            foreach (var clone in ClonePrefabs) AddAnimator(clone, controller, isPlayer: false);
             AssetDatabase.SaveAssets();
         }
 
@@ -102,43 +111,120 @@ namespace Game.Editor
 
         // ------------------------------------------------------------------ Animations
 
-        static SpriteAnimationSet GetOrCreateAnimations()
+        /// <summary>Une animation d'exemple : nom de l'état, valeur du paramètre State, images, vitesse, boucle.</summary>
+        struct AnimSpec
         {
-            string path = $"{AnimDir}/Animations_Joueur.asset";
-            var set = AssetDatabase.LoadAssetAtPath<SpriteAnimationSet>(path);
-            if (set != null) return set;
-
-            set = ScriptableObject.CreateInstance<SpriteAnimationSet>();
-            set.idle.frames = Frames("Idle", 2, IdlePose);
-            set.idle.fps = 2f;
-            set.run.frames = Frames("Run", 4, RunPose);
-            set.run.fps = 10f;
-            set.jump.frames = Frames("Jump", 1, (f, d) => JumpPose(d));
-            set.fall.frames = Frames("Fall", 2, FallPose);
-            set.fall.fps = 8f;
-            set.wallSlide.frames = Frames("WallSlide", 1, (f, d) => WallPose(d));
-            set.dash.frames = Frames("Dash", 2, DashPose);
-            set.dash.fps = 16f;
-            set.glide.frames = Frames("Glide", 2, GlidePose);
-            set.glide.fps = 4f;
-            AssetDatabase.CreateAsset(set, path);
-            return set;
+            public CharacterAnim anim;
+            public Sprite[] frames;
+            public float fps;
+            public bool loop;
         }
 
-        static void AssignAnimationsToPlayer(SpriteAnimationSet set)
+        static AnimatorController GetOrCreateAnimatorController()
         {
-            if (set == null || !File.Exists(PlayerPrefab)) return;
-            var root = PrefabUtility.LoadPrefabContents(PlayerPrefab);
+            var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (existing != null) return existing; // appartient aux étudiants : on n'y touche pas
+
+            var specs = new[]
+            {
+                new AnimSpec { anim = CharacterAnim.Idle, frames = Frames("Idle", 2, IdlePose), fps = 2f, loop = true },
+                new AnimSpec { anim = CharacterAnim.Run, frames = Frames("Run", 4, RunPose), fps = 10f, loop = true },
+                new AnimSpec { anim = CharacterAnim.Jump, frames = Frames("Jump", 1, (f, d) => JumpPose(d)), fps = 10f, loop = false },
+                new AnimSpec { anim = CharacterAnim.Fall, frames = Frames("Fall", 2, FallPose), fps = 8f, loop = true },
+                new AnimSpec { anim = CharacterAnim.WallSlide, frames = Frames("WallSlide", 1, (f, d) => WallPose(d)), fps = 10f, loop = true },
+                new AnimSpec { anim = CharacterAnim.Dash, frames = Frames("Dash", 2, DashPose), fps = 16f, loop = true },
+                new AnimSpec { anim = CharacterAnim.Glide, frames = Frames("Glide", 2, GlidePose), fps = 4f, loop = true },
+            };
+
+            var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            controller.AddParameter(CharacterAnimatorDriver.StateParam, AnimatorControllerParameterType.Int);
+            controller.AddParameter(CharacterAnimatorDriver.SpeedXParam, AnimatorControllerParameterType.Float);
+            controller.AddParameter(CharacterAnimatorDriver.SpeedYParam, AnimatorControllerParameterType.Float);
+            controller.AddParameter(CharacterAnimatorDriver.GroundedParam, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(CharacterAnimatorDriver.RunSpeedParam, AnimatorControllerParameterType.Float);
+            var parameters = controller.parameters;
+            foreach (var p in parameters)
+                if (p.name == CharacterAnimatorDriver.RunSpeedParam) p.defaultFloat = 1f;
+            controller.parameters = parameters;
+
+            // Un état par animation, disposés en arc autour de « Any State ». Chaque état s'atteint depuis
+            // Any State quand State = sa valeur : simple à lire, et facile à compléter par les étudiants.
+            var sm = controller.layers[0].stateMachine;
+            sm.anyStatePosition = new Vector3(50, 250, 0);
+            sm.entryPosition = new Vector3(50, 120, 0);
+            sm.exitPosition = new Vector3(50, 400, 0);
+            for (int i = 0; i < specs.Length; i++)
+            {
+                var spec = specs[i];
+                string name = spec.anim.ToString();
+                var clip = CreateClip($"{AnimDir}/Player_{name}.anim", spec.frames, spec.fps, spec.loop);
+
+                var state = sm.AddState(name, new Vector3(380, 40 + i * 70, 0));
+                state.motion = clip;
+                if (spec.anim == CharacterAnim.Run)
+                {
+                    // Les jambes tournent plus vite quand le joueur va plus vite (paramètre RunSpeed).
+                    state.speedParameterActive = true;
+                    state.speedParameter = CharacterAnimatorDriver.RunSpeedParam;
+                }
+                if (spec.anim == CharacterAnim.Idle) sm.defaultState = state;
+
+                var t = sm.AddAnyStateTransition(state);
+                t.AddCondition(AnimatorConditionMode.Equals, (int)spec.anim, CharacterAnimatorDriver.StateParam);
+                t.hasExitTime = false;
+                t.duration = 0f;
+                t.canTransitionToSelf = false;
+            }
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        /// <summary>Clip image par image : chaque clé change le Sprite du Sprite Renderer.</summary>
+        static AnimationClip CreateClip(string path, Sprite[] frames, float fps, bool loop)
+        {
+            var clip = new AnimationClip { frameRate = fps };
+            var binding = EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite");
+            // Une clé de plus à la fin, pour que la dernière image dure aussi longtemps que les autres.
+            var keys = new ObjectReferenceKeyframe[frames.Length + 1];
+            for (int i = 0; i < frames.Length; i++)
+                keys[i] = new ObjectReferenceKeyframe { time = i / fps, value = frames[i] };
+            keys[frames.Length] = new ObjectReferenceKeyframe { time = frames.Length / fps, value = frames[frames.Length - 1] };
+            AnimationUtility.SetObjectReferenceCurve(clip, binding, keys);
+
+            var settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = loop;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+            AssetDatabase.CreateAsset(clip, path);
+            return clip;
+        }
+
+        /// <summary>
+        /// Ajoute un Animator sur l'objet du Sprite Renderer d'un prefab, s'il n'en a pas déjà un.
+        /// Pour le joueur, le relie aussi au champ Animator de son Player Visual.
+        /// </summary>
+        static void AddAnimator(string prefabPath, RuntimeAnimatorController controller, bool isPlayer)
+        {
+            if (controller == null || !File.Exists(prefabPath)) return;
+            var root = PrefabUtility.LoadPrefabContents(prefabPath);
             try
             {
-                var visual = root.GetComponentInChildren<PlayerVisual>(true);
-                if (visual == null) return;
-                var so = new SerializedObject(visual);
-                var prop = so.FindProperty("animations");
-                if (prop.objectReferenceValue != null) return; // déjà choisi par l'étudiant
-                prop.objectReferenceValue = set;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefab);
+                if (root.GetComponentInChildren<Animator>(true) != null) return; // déjà fait, ou choisi par l'étudiant
+                var sr = root.GetComponentInChildren<SpriteRenderer>(true);
+                if (sr == null) return;
+
+                var animator = sr.gameObject.AddComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+                if (isPlayer)
+                {
+                    var visual = root.GetComponentInChildren<PlayerVisual>(true);
+                    if (visual != null)
+                    {
+                        var so = new SerializedObject(visual);
+                        so.FindProperty("animator").objectReferenceValue = animator;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
             {

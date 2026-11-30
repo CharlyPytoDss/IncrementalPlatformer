@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 5839048915140449187}
   - component: {fileID: 1892850588427060575}
   - component: {fileID: 5390604521487489585}
+  - component: {fileID: 2649964079811971434}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -107,13 +108,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerVisual
   controller: {fileID: 6519180148868474707}
   spriteRenderer: {fileID: 1892850588427060575}
-  animations: {fileID: 11400000, guid: cd3360a60ce3af24290639cf4179cd1f, type: 2}
-  animator: {fileID: 0}
+  animator: {fileID: 2649964079811971434}
+  referenceRunSpeed: 7
   normalColor: {r: 0.95, g: 0.35, b: 0.4, a: 1}
   wallSlideColor: {r: 1, g: 0.6, b: 0.45, a: 1}
   dashColor: {r: 1, g: 1, b: 1, a: 1}
   glideColor: {r: 0.75, g: 0.6, b: 1, a: 1}
   blinkSpeed: 20
+--- !u!95 &2649964079811971434
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5358621308214144087}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 76a9e95e71007754bbb0d19c85ee8141, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &8672823368180233774
 GameObject:
   m_ObjectHideFlags: 0

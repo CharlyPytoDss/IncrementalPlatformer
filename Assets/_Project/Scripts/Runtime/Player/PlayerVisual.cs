@@ -3,11 +3,12 @@ using UnityEngine;
 namespace Game.Player
 {
     /// <summary>
-    /// Visuel 2D du joueur : animations (images par état), orientation du sprite, teinte selon l'état,
+    /// Visuel 2D du joueur : animations (Animator), orientation du sprite, teinte selon l'état,
     /// clignotement pendant l'invincibilité du bouclier.
     ///
-    /// Animations : glisse un asset "Animations du personnage" (<see cref="SpriteAnimationSet"/>) dans le champ
-    /// Animations. Pour les étudiants avancés, un Animator peut être branché à la place (paramètres ci-dessous).
+    /// Animations : un composant Animator, sur le même objet que le Sprite Renderer, avec un Animator Controller
+    /// (exemple : Art/Characters/Animations/Player.controller). Ce script lui envoie à chaque image les paramètres
+    /// State, SpeedX, SpeedY, Grounded et RunSpeed (voir <see cref="CharacterAnimatorDriver"/>).
     /// Mettre les couleurs en blanc pour garder les couleurs d'origine du sprite.
     /// </summary>
     public class PlayerVisual : MonoBehaviour
@@ -16,12 +17,11 @@ namespace Game.Player
         [SerializeField] SpriteRenderer spriteRenderer;
 
         [Header("Animations")]
-        [Tooltip("Les images de chaque animation (Create > Game > Animations du personnage). Vide = image fixe du Sprite Renderer.\n" +
-                 "Les clones utilisent aussi ces animations.")]
-        [SerializeField] SpriteAnimationSet animations;
-        [Tooltip("Optionnel, pour aller plus loin : un Animator Unity. Il reçoit les paramètres " +
-                 "State (int : 0 Immobile, 1 Course, 2 Saut, 3 Chute, 4 Mur, 5 Dash, 6 Planer), SpeedX (float), SpeedY (float) et Grounded (bool).")]
+        [Tooltip("L'Animator du personnage (vide = celui de cet objet). Les clones utilisent le même Animator Controller, " +
+                 "sauf si leur prefab a son propre Animator.")]
         [SerializeField] Animator animator;
+        [Tooltip("Vitesse de course à laquelle l'animation de course joue à sa vitesse normale (paramètre RunSpeed = 1).")]
+        [Min(0.1f)] [SerializeField] float referenceRunSpeed = 7f;
 
         [Header("Teintes (blanc = couleurs d'origine du sprite)")]
         [SerializeField] Color normalColor = new(0.95f, 0.35f, 0.4f);
@@ -31,47 +31,36 @@ namespace Game.Player
         [Tooltip("Vitesse de clignotement pendant l'invincibilité du bouclier.")]
         [SerializeField] float blinkSpeed = 20f;
 
-        static readonly int StateParam = Animator.StringToHash("State");
-        static readonly int SpeedXParam = Animator.StringToHash("SpeedX");
-        static readonly int SpeedYParam = Animator.StringToHash("SpeedY");
-        static readonly int GroundedParam = Animator.StringToHash("Grounded");
-
-        readonly SpriteAnimationPlayer _player = new();
+        CharacterAnimatorDriver _driver;
         PlayerRespawn _respawn;
 
-        /// <summary>Animations du joueur (les clones s'en servent si on ne leur en donne pas d'autres).</summary>
-        public SpriteAnimationSet Animations => animations;
+        /// <summary>Animator Controller du joueur (les clones s'en servent si leur prefab n'a pas d'Animator).</summary>
+        public RuntimeAnimatorController AnimatorController => animator != null ? animator.runtimeAnimatorController : null;
+
+        public float ReferenceRunSpeed => referenceRunSpeed;
 
         void Reset()
         {
             controller = GetComponentInParent<PlayerController>();
             spriteRenderer = GetComponent<SpriteRenderer>();
+            animator = GetComponent<Animator>();
         }
 
         void Awake()
         {
             if (controller != null) _respawn = controller.GetComponent<PlayerRespawn>();
+            if (animator == null) animator = GetComponent<Animator>();
+            _driver = new CharacterAnimatorDriver(animator);
         }
 
         void LateUpdate()
         {
-            if (controller == null || spriteRenderer == null) return;
+            if (controller == null) return;
             var state = controller.State;
-            Vector2 velocity = controller.Velocity;
+            _driver.Apply(state, controller.Velocity, referenceRunSpeed);
 
-            if (animations != null && animations.HasAnyFrame)
-            {
-                var frame = _player.Tick(animations, state, velocity, Time.deltaTime);
-                if (frame != null) spriteRenderer.sprite = frame;
-            }
-            if (animator != null && animator.runtimeAnimatorController != null)
-            {
-                var anim = animations != null ? animations.Resolve(state, velocity) : DefaultResolve(state, velocity);
-                animator.SetInteger(StateParam, (int)anim);
-                animator.SetFloat(SpeedXParam, Mathf.Abs(velocity.x));
-                animator.SetFloat(SpeedYParam, velocity.y);
-                animator.SetBool(GroundedParam, state == PlayerState.Grounded);
-            }
+            // Orientation et teinte : seulement pour un personnage en sprite (un modèle 3D se tourne autrement).
+            if (spriteRenderer == null) return;
 
             spriteRenderer.flipX = controller.FacingLeft;
             var c = state switch
@@ -85,14 +74,5 @@ namespace Game.Player
                 c.a = Mathf.Sin(Time.time * blinkSpeed) > 0f ? 1f : 0.25f;
             spriteRenderer.color = c;
         }
-
-        static CharacterAnim DefaultResolve(PlayerState state, Vector2 v) => state switch
-        {
-            PlayerState.Dashing => CharacterAnim.Dash,
-            PlayerState.WallSliding => CharacterAnim.WallSlide,
-            PlayerState.Gliding => CharacterAnim.Glide,
-            PlayerState.Grounded => Mathf.Abs(v.x) > 0.5f ? CharacterAnim.Run : CharacterAnim.Idle,
-            _ => v.y > 0.1f ? CharacterAnim.Jump : CharacterAnim.Fall,
-        };
     }
 }

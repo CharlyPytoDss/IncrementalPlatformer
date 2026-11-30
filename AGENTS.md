@@ -64,7 +64,7 @@ Le menu **Tools → Game** de Unity ouvre directement la plupart de ces fichiers
 | Game feel : vitesse, saut, gravité, wall jump, dash | `Assets/_Project/Data/Config/PlayerMovement` |
 | Un upgrade : prix, effet, limite, paliers, texte de la boîte | `Assets/_Project/Data/Upgrades/` (un asset par upgrade) |
 | Sons et musique | `Assets/_Project/Data/Config/GameAudio` (Tools → Game → Sons du jeu) |
-| Animations du personnage (images par état) | `Assets/_Project/Data/Animations/Animations_Joueur` |
+| Animations du personnage (clips + Animator Controller, workflow Unity standard) | `Assets/_Project/Art/Characters/Animations` (`Player.controller`, `Player_*.anim`) |
 | Briques du niveau (sol, murs, piques, checkpoints, départ/arrivée, boîtes, pièces) | `Assets/_Project/Prefabs/World` et `Prefabs/Shop` |
 | Joueur, clones | `Assets/_Project/Prefabs/Characters` |
 | HUD, commandes tactiles, menu pause, écran titre | `Assets/_Project/Prefabs/UI` |
@@ -72,6 +72,8 @@ Le menu **Tools → Game** de Unity ouvre directement la plupart de ces fichiers
 
 Règles utiles pour le level design :
 - tout se joue sur le plan **Z = 0** ;
+- animations : le jeu envoie à l'Animator le paramètre `State` (0 Idle, 1 Run, 2 Jump, 3 Fall, 4 WallSlide, 5 Dash, 6 Glide), plus `SpeedX`, `SpeedY`, `Grounded`, `RunSpeed`.
+  Pour changer une animation, on remplace le clip (fenêtre Animation), pas le code ;
 - le joueur fait **1.4** de haut et saute à environ **2.6** ;
 - c'est un jeu **tactile**, donc des plateformes d'au moins **1.8** de large ;
 - chaque niveau a **une** ligne de départ et **une** ligne d'arrivée, avec le même champ `Loop` (0 = niveau 1, 1 = niveau 2).
