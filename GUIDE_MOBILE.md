@@ -16,7 +16,9 @@ Unity peut simuler un téléphone :
 
 > Pour voir les commandes tactiles même dans l'onglet Game : menu pause (bouton **II** ou Échap) → **Options** → **Afficher les commandes : Toujours**.
 
-**Limite** : avec la souris, tu ne peux pas appuyer sur deux boutons à la fois (courir et sauter). Pour tester vraiment le gameplay, installe le jeu sur un téléphone (sections 2 à 5).
+**Limite** : avec la souris, tu ne peux pas appuyer sur deux boutons à la fois (courir et sauter). Pour tester vraiment au doigt :
+- **Unity Remote** : le jeu tourne dans l'éditeur, mais tu joues avec l'écran de ton téléphone, sans build (section 8) ;
+- ou **installe le jeu** sur le téléphone (sections 2 à 5) : c'est le seul test fidèle à 100 %.
 
 ---
 
@@ -101,8 +103,35 @@ Tout est en prefabs dans `Prefabs/UI`. Ouvre-les comme les autres prefabs (voir 
 | Le build échoue sur le Package Name | Il doit ressembler à `com.nom.jeu` : minuscules, sans espaces ni accents, au moins un point |
 | Le jeu est saccadé | Vérifie `Target Frame Rate` (60) dans le **GameConfig**. Sur un vieux téléphone, baisse la qualité dans **Edit → Project Settings → Quality**. |
 | Les boutons sont cachés par l'encoche | Ils doivent être dans l'objet `SafeArea` du prefab |
-| Je n'arrive pas à courir et sauter en même temps | Normal dans l'éditeur avec la souris. Teste sur un vrai téléphone. |
+| Je n'arrive pas à courir et sauter en même temps | Normal dans l'éditeur avec la souris. Teste au doigt avec Unity Remote (section 8) ou sur un vrai téléphone. |
+| Unity Remote : le téléphone reste noir ou affiche le logo de l'app | Module Android installé, débogage USB accepté, `Device = Any Android Device` dans Project Settings → Editor. Ouvre l'app **avant** de lancer Play. |
 | L'installation est refusée sur le téléphone | Désinstalle l'ancienne version du jeu, ou vérifie que le Package Name n'a pas changé |
+
+---
+
+## 8. Tester au doigt sans build : Unity Remote
+
+**Unity Remote** est une application gratuite pour téléphone. Le jeu tourne **dans Unity, sur le PC**, mais il s'affiche sur le téléphone et tu joues avec son écran tactile.
+On modifie un réglage, on relance Play, et on reteste au doigt tout de suite, sans attendre une build.
+
+**Une seule fois :**
+1. Installe le **module Android** (section 2) : Unity Remote en a besoin pour parler au téléphone.
+2. Prépare le téléphone : options pour les développeurs et **débogage USB** (section 3).
+3. Installe l'app **Unity Remote 5** sur le téléphone (Play Store).
+4. Dans Unity : **Edit → Project Settings → Editor**, rubrique **Unity Remote**, puis **Device = Any Android Device**.
+   Ce réglage est à faire sur chaque ordinateur.
+
+**À chaque test :**
+1. Branche le téléphone en USB, déverrouille-le et ouvre l'app **Unity Remote 5**.
+2. Dans Unity, mets l'onglet **Game** en paysage. Dans le menu de taille en haut de l'onglet, choisis un format proche du téléphone, par exemple 16:9 ou 20:9.
+3. Lance **Play**. Le jeu apparaît sur le téléphone, avec le joystick et les boutons SAUT et DASH.
+   - Si l'image n'arrive pas : arrête Play, débranche et rebranche le câble, relance l'app, puis relance Play.
+
+**Ses limites :**
+- **L'image est une vidéo compressée** envoyée par le câble : elle est floue et peut saccader. Ce n'est pas ce que verra le joueur.
+- **La fluidité ne veut rien dire** : c'est le PC qui fait tourner le jeu. Pour juger les performances, fais une vraie build (section 5).
+- **Le son sort du PC**, pas du téléphone.
+- Un **bug du tactile avec Unity Remote** a été signalé sur Unity 6.6. Si les touches ne répondent pas bien, ce n'est pas ton projet : utilise le Device Simulator et la build.
 
 ---
 

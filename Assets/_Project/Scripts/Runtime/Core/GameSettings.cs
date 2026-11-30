@@ -13,7 +13,7 @@ namespace Game.Core
     /// <summary>Quand afficher les commandes tactiles.</summary>
     public enum TouchVisibility
     {
-        [InspectorName("Auto (sur téléphone)")] Auto = 0,
+        [InspectorName("Auto (écran tactile)")] Auto = 0,
         [InspectorName("Toujours")] Always = 1,
         [InspectorName("Jamais")] Never = 2,
     }
@@ -61,13 +61,17 @@ namespace Game.Core
             set { PlayerPrefs.SetInt(VisibilityKey, (int)value); Notify(); }
         }
 
-        /// <summary>Faut-il afficher les commandes tactiles ? (Auto : sur téléphone ou tablette, et dans le Device Simulator.)</summary>
+        /// <summary>
+        /// Faut-il afficher les commandes tactiles ? Auto : sur téléphone ou tablette, dans le Device Simulator,
+        /// et dès qu'un écran tactile est branché (Unity Remote, PC à écran tactile).
+        /// </summary>
         public static bool ShowTouchControls => TouchVisibility switch
         {
             TouchVisibility.Always => true,
             TouchVisibility.Never => false,
             // UnityEngine.Device (et pas UnityEngine.Application) : c'est cette version que le Device Simulator simule.
-            _ => UnityEngine.Device.Application.isMobilePlatform,
+            // Touchscreen.current : l'Input System crée un écran tactile quand l'app Unity Remote est connectée.
+            _ => UnityEngine.Device.Application.isMobilePlatform || UnityEngine.InputSystem.Touchscreen.current != null,
         };
 
         static void Notify()

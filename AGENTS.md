@@ -78,6 +78,7 @@ Règles utiles pour le level design :
 
 Pour tester sans farmer : en Play, **Tools → Game → Debug des upgrades**.
 Pour voir les commandes tactiles dans l'éditeur : **Window → General → Device Simulator**.
+Pour tester au doigt sans build : **Unity Remote** (section 8 de `GUIDE_MOBILE.md`).
 
 ## Si on doit toucher au code
 
